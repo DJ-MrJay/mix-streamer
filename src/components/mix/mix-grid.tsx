@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Music2, SearchX, Video } from "lucide-react";
-import { useDeferredValue } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 
 import MixCard from "@/components/mix/mix-card";
 import MixCardPlaceholder from "@/components/mix/mix-card-placeholder";
@@ -47,28 +47,56 @@ const getSearchableText = (
     .toLowerCase();
 };
 
-const HomeHero = () => (
-  <section className="relative min-h-[calc(100dvh-68px)] overflow-hidden bg-background bg-[image:url('/djmrjay-hero.jpg')] bg-cover bg-fixed bg-top sm:min-h-[calc(100dvh-80px)]">
-    <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-transparent" />
-    <div className="relative mx-auto flex min-h-[calc(100dvh-68px)] max-w-6xl items-end px-4 pt-8 pb-10 sm:min-h-[calc(100dvh-80px)] md:pb-12">
-      <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
-          The Incredible
-        </p>
-        <h1 className="sr-only">DJ Mr. Jay Mixtapes</h1>
-        <TextGenerateEffect
-          aria-hidden="true"
-          className="mb-3 max-w-2xl text-3xl font-black tracking-tight text-foreground md:text-5xl"
-          words="DJ Mr. Jay Mixtapes"
-        />
-        <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-          Curated mixes for the drive, the dance floor, and every moment that
-          calls for the perfect next track.
-        </p>
+const HomeHero = () => {
+  const [shouldEnableFixed, setShouldEnableFixed] = useState(false);
+
+  useEffect(() => {
+    const isMobile = () => {
+      // Detect mobile by user agent (covers iOS, Android, etc.)
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+        navigator.userAgent,
+      );
+    };
+
+    const isWebKit = () => {
+      // WebKit detection (Safari, iOS browsers, etc.)
+      return (
+        /AppleWebKit/i.test(navigator.userAgent) &&
+        !/Chrome|Edg|Firefox|OPR/i.test(navigator.userAgent)
+      );
+    };
+
+    // Enable bg-fixed ONLY on non-mobile AND non-WebKit devices
+    setShouldEnableFixed(!isMobile() && !isWebKit());
+  }, []);
+
+  return (
+    <section
+      className={`relative min-h-[calc(100dvh-68px)] overflow-hidden bg-background bg-[image:url('/djmrjay-hero.jpg')] bg-cover bg-top sm:min-h-[calc(100dvh-80px)] ${
+        shouldEnableFixed ? "bg-fixed" : ""
+      }`}
+    >
+      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-transparent" />
+      <div className="relative mx-auto flex min-h-[calc(100dvh-68px)] max-w-6xl items-end px-4 pt-8 pb-10 sm:min-h-[calc(100dvh-80px)] md:pb-12">
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
+            The Incredible
+          </p>
+          <h1 className="sr-only">DJ Mr. Jay Mixtapes</h1>
+          <TextGenerateEffect
+            aria-hidden="true"
+            className="mb-3 max-w-2xl text-3xl font-black tracking-tight text-foreground md:text-5xl"
+            words="DJ Mr. Jay Mixtapes"
+          />
+          <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+            Curated mixes for the drive, the dance floor, and every moment that
+            calls for the perfect next track.
+          </p>
+        </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const browseLinks = [
   {
