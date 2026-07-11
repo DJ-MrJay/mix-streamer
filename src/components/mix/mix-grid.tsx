@@ -145,6 +145,8 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
   ) => {
     const tabletPlaceholderCount = getPlaceholderCount(items.length, 3);
     const desktopPlaceholderCount = getPlaceholderCount(items.length, 4);
+    const placeholderMediaType =
+      items[0]?.media_type === "video" ? "video" : "audio";
 
     return (
       <div
@@ -164,6 +166,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
         {Array.from({ length: tabletPlaceholderCount }, (_, index) => (
           <MixCardPlaceholder
             key={`tablet-placeholder-${items.length}-${index}`}
+            mediaType={placeholderMediaType}
             className="hidden sm:block xl:hidden"
           />
         ))}
@@ -171,6 +174,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
         {Array.from({ length: desktopPlaceholderCount }, (_, index) => (
           <MixCardPlaceholder
             key={`desktop-placeholder-${items.length}-${index}`}
+            mediaType={placeholderMediaType}
             className="hidden xl:block"
           />
         ))}
