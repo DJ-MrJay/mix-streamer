@@ -336,15 +336,15 @@ export default function PlayerBar() {
             <button
               onClick={() => void toggle()}
               disabled={isLoading}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition hover:scale-105 disabled:opacity-50"
+              className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-white transition hover:scale-105 disabled:opacity-50"
               aria-label={isPlaying ? "Pause playback" : "Play mix"}
             >
               {isLoading ? (
-                <Loader2 size={20} className="animate-spin" />
+                <Loader2 size={20} className="animate-spin text-white" />
               ) : isPlaying ? (
-                <Pause size={20} fill="black" />
+                <Pause size={20} fill="white" />
               ) : (
-                <Play size={20} fill="black" className="ml-0.5" />
+                <Play size={20} fill="white" className="ml-0.5" />
               )}
             </button>
 
