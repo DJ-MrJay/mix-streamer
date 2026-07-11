@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Music2, SearchX, Video } from "lucide-react";
+import { ArrowRight, Music, SearchX, TvMinimalPlay } from "lucide-react";
 import { useDeferredValue, useEffect, useState } from "react";
 
 import MixCard from "@/components/mix/mix-card";
@@ -102,12 +102,12 @@ const browseLinks = [
   {
     href: getMixListHref("audio"),
     title: "Browse all audio mixes",
-    icon: Music2,
+    icon: Music,
   },
   {
     href: getMixListHref("video"),
     title: "Browse all video mixes",
-    icon: Video,
+    icon: TvMinimalPlay,
   },
 ] as const;
 
