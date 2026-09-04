@@ -302,9 +302,23 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
             <h2 className="text-lg font-semibold text-foreground">
               No mixes found
             </h2>
+            {/* <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              Try a different title, artist, track name, genre, or keyword from
+              the mix description. Notify DJ Mr Jay immediately if nothing
+              works.
+            </p> */}
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
               Try a different title, artist, track name, genre, or keyword from
-              the mix description.
+              the mix description.{" "}
+              <a
+                href="https://wa.me/254735990330"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-foreground transition-colors"
+              >
+                Notify DJ Mr Jay
+              </a>{" "}
+              immediately if nothing works.
             </p>
           </div>
         )}
