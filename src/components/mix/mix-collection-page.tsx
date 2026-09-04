@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ArrowUpDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import MixCard from "@/components/mix/mix-card";
 import MixCardPlaceholder from "@/components/mix/mix-card-placeholder";
@@ -36,6 +36,76 @@ const sortOptions: Array<{ key: MixArchiveSortKey; label: string }> = [
   { key: "genre", label: "Genre" },
 ];
 
+type MixView = "grid" | "list";
+
+const defaultMixView: MixView = "grid";
+const mixViewChangeEvent = "mix-view-change";
+const fallbackMixViews = new Map<string, MixView>();
+
+const isMixView = (value: string | null): value is MixView =>
+  value === "grid" || value === "list";
+
+const getMixViewStorageKey = (mediaType: MixMediaType) =>
+  `mix-view:${mediaType}`;
+
+const readStoredMixView = (mediaType: MixMediaType): MixView => {
+  const storageKey = getMixViewStorageKey(mediaType);
+
+  if (typeof window === "undefined") {
+    return defaultMixView;
+  }
+
+  try {
+    const saved = window.localStorage.getItem(storageKey);
+
+    if (isMixView(saved)) {
+      return saved;
+    }
+  } catch {}
+
+  return fallbackMixViews.get(storageKey) ?? defaultMixView;
+};
+
+const subscribeToMixViewChanges = (onStoreChange: () => void) => {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key?.startsWith("mix-view:")) {
+      onStoreChange();
+    }
+  };
+
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener(mixViewChangeEvent, onStoreChange);
+
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener(mixViewChangeEvent, onStoreChange);
+  };
+};
+
+const writeStoredMixView = (mediaType: MixMediaType, view: MixView) => {
+  const storageKey = getMixViewStorageKey(mediaType);
+  fallbackMixViews.set(storageKey, view);
+
+  try {
+    window.localStorage.setItem(storageKey, view);
+  } catch {}
+
+  window.dispatchEvent(new Event(mixViewChangeEvent));
+};
+
+const getServerMixView = () => defaultMixView;
+
+const useStoredMixView = (mediaType: MixMediaType) =>
+  useSyncExternalStore(
+    subscribeToMixViewChanges,
+    () => readStoredMixView(mediaType),
+    getServerMixView,
+  );
+
 export default function MixCollectionPage({
   title,
   description,
@@ -52,7 +122,7 @@ export default function MixCollectionPage({
   const sortMenuRef = useRef<HTMLDivElement | null>(null);
   const [sortKey, setSortKey] = useState<MixArchiveSortKey>("date");
   const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const view = useStoredMixView(mediaType);
   const placeholderRules =
     mediaType === "video" ? videoPlaceholderRules : defaultPlaceholderRules;
   const sortedMixes = sortMixesForArchive(mixes, sortKey);
@@ -92,20 +162,8 @@ export default function MixCollectionPage({
     };
   }, [isSortMenuOpen]);
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(`mix-view:${mediaType}`);
-      if (saved === "grid" || saved === "list") {
-        setView(saved as "grid" | "list");
-      }
-    } catch {}
-  }, [mediaType]);
-
-  const handleViewChange = (next: "grid" | "list") => {
-    setView(next);
-    try {
-      localStorage.setItem(`mix-view:${mediaType}`, next);
-    } catch {}
+  const handleViewChange = (next: MixView) => {
+    writeStoredMixView(mediaType, next);
   };
 
   return (
@@ -184,9 +242,9 @@ export default function MixCollectionPage({
       {sortedMixes.length ? (
         view === "grid" ? (
           <div className={`grid gap-4 ${gridClassName}`}>
-              {sortedMixes.map((mix) => (
-                 <MixCard key={mix.id} mix={mix} />
-              ))}
+            {sortedMixes.map((mix) => (
+              <MixCard key={mix.id} mix={mix} />
+            ))}
 
             {placeholders.map((placeholder) => (
               <MixCardPlaceholder
@@ -199,7 +257,12 @@ export default function MixCollectionPage({
         ) : (
           <div className="flex w-full flex-col gap-4">
             {sortedMixes.map((mix) => (
-              <MixCard key={mix.id} mix={mix} compact smallCover={mediaType === "audio"} />
+              <MixCard
+                key={mix.id}
+                mix={mix}
+                compact
+                smallCover={mediaType === "audio"}
+              />
             ))}
           </div>
         )

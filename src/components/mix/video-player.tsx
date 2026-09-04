@@ -1,140 +1,218 @@
-'use client'
+"use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 
-import { usePlayer } from '@/hooks/use-player'
+import { usePlayer } from "@/hooks/use-player";
 import {
   AUDIO_PLAYBACK_STARTED_EVENT,
   VIDEO_PLAYBACK_STARTED_EVENT,
   type VideoPlaybackStartedDetail,
-} from '@/lib/playback-coordination'
+} from "@/lib/playback-coordination";
 
-const VIDEO_RESUME_STORAGE_KEY_PREFIX = 'mix-streamer-video-resume'
+const VIDEO_RESUME_STORAGE_KEY_PREFIX = "mix-streamer-video-resume";
+const videoResumeTimeChangeEvent = "mix-streamer-video-resume-change";
+const fallbackResumeTimes = new Map<string, number>();
 
-const canUseBrowserStorage = () =>
-  typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
-
-const getVideoResumeStorageKey = (mixId: string) =>
-  `${VIDEO_RESUME_STORAGE_KEY_PREFIX}:${mixId}`
-
-const readPersistedResumeTime = (mixId: string) => {
-  if (!canUseBrowserStorage()) {
-    return 0
+const canUseBrowserStorage = () => {
+  if (typeof window === "undefined") {
+    return false;
   }
 
   try {
-    const rawValue = window.localStorage.getItem(getVideoResumeStorageKey(mixId))
+    return typeof window.localStorage !== "undefined";
+  } catch {
+    return false;
+  }
+};
+
+const getVideoResumeStorageKey = (mixId: string) =>
+  `${VIDEO_RESUME_STORAGE_KEY_PREFIX}:${mixId}`;
+
+const readPersistedResumeTime = (mixId: string) => {
+  const storageKey = getVideoResumeStorageKey(mixId);
+
+  if (!canUseBrowserStorage()) {
+    return fallbackResumeTimes.get(storageKey) ?? 0;
+  }
+
+  try {
+    const rawValue = window.localStorage.getItem(storageKey);
 
     if (!rawValue) {
-      return 0
+      return fallbackResumeTimes.get(storageKey) ?? 0;
     }
 
-    const parsedValue = Number.parseInt(rawValue, 10)
-    return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : 0
+    const parsedValue = Number.parseInt(rawValue, 10);
+    return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : 0;
   } catch (error) {
-    console.error('Failed to read persisted video resume time:', error)
-    return 0
+    console.error("Failed to read persisted video resume time:", error);
+    return fallbackResumeTimes.get(storageKey) ?? 0;
   }
-}
+};
+
+const subscribeToVideoResumeTimeChanges = (onStoreChange: () => void) => {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+
+  const storageKeyPrefix = `${VIDEO_RESUME_STORAGE_KEY_PREFIX}:`;
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null) {
+      fallbackResumeTimes.clear();
+      onStoreChange();
+      return;
+    }
+
+    if (!event.key.startsWith(storageKeyPrefix)) {
+      return;
+    }
+
+    if (event.newValue === null) {
+      fallbackResumeTimes.delete(event.key);
+    }
+
+    onStoreChange();
+  };
+
+  const handleResumeTimeChange = () => {
+    onStoreChange();
+  };
+
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener(videoResumeTimeChangeEvent, handleResumeTimeChange);
+
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener(
+      videoResumeTimeChangeEvent,
+      handleResumeTimeChange,
+    );
+  };
+};
+
+const getServerResumeTimeSnapshot = () => 0;
+
+const usePersistedResumeTime = (mixId: string) =>
+  useSyncExternalStore(
+    subscribeToVideoResumeTimeChanges,
+    () => readPersistedResumeTime(mixId),
+    getServerResumeTimeSnapshot,
+  );
+
+const emitVideoResumeTimeChange = () => {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(videoResumeTimeChangeEvent));
+  }
+};
 
 export default function VideoPlayer({
   mixId,
   poster,
   title,
 }: {
-  mixId: string
-  poster: string | null
-  title: string
+  mixId: string;
+  poster: string | null;
+  title: string;
 }) {
-  const videoRef = useRef<HTMLVideoElement | null>(null)
-  const sourceId = useId()
-  const [resumeTime, setResumeTime] = useState(() => readPersistedResumeTime(mixId))
-  const resumeTimeRef = useRef(resumeTime)
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const sourceId = useId();
+  const resumeTime = usePersistedResumeTime(mixId);
+  const resumeTimeRef = useRef(resumeTime);
   const lastPersistedSecondRef = useRef<number | null>(
-    resumeTime > 0 ? Math.floor(resumeTime) : null
-  )
+    resumeTime > 0 ? Math.floor(resumeTime) : null,
+  );
 
   const pauseVideo = useCallback(() => {
-    const video = videoRef.current
+    const video = videoRef.current;
 
     if (!video || video.paused) {
-      return
+      return;
     }
 
-    video.pause()
-  }, [])
+    video.pause();
+  }, []);
 
   const clearPersistedResumeTime = useCallback(() => {
-    if (!canUseBrowserStorage()) {
-      return
-    }
+    const storageKey = getVideoResumeStorageKey(mixId);
+
+    fallbackResumeTimes.delete(storageKey);
+    lastPersistedSecondRef.current = null;
+    resumeTimeRef.current = 0;
 
     try {
-      window.localStorage.removeItem(getVideoResumeStorageKey(mixId))
-      lastPersistedSecondRef.current = null
-      resumeTimeRef.current = 0
-      setResumeTime(0)
+      if (canUseBrowserStorage()) {
+        window.localStorage.removeItem(storageKey);
+      }
     } catch (error) {
-      console.error('Failed to clear persisted video resume time:', error)
+      console.error("Failed to clear persisted video resume time:", error);
     }
-  }, [mixId])
+
+    emitVideoResumeTimeChange();
+  }, [mixId]);
 
   const persistResumeTime = useCallback(
     (
       currentTime: number,
       duration: number,
-      options?: { updateState?: boolean }
+      options?: { updateState?: boolean },
     ) => {
       if (!canUseBrowserStorage()) {
-        return
+        return;
       }
 
       const safeCurrentTime = Number.isFinite(currentTime)
         ? Math.max(0, Math.floor(currentTime))
-        : 0
+        : 0;
       const shouldClear =
         !safeCurrentTime ||
         (Number.isFinite(duration) &&
           duration > 0 &&
-          safeCurrentTime >= Math.max(0, Math.floor(duration) - 1))
+          safeCurrentTime >= Math.max(0, Math.floor(duration) - 1));
 
       if (shouldClear) {
-        clearPersistedResumeTime()
-        return
+        clearPersistedResumeTime();
+        return;
       }
 
       if (lastPersistedSecondRef.current === safeCurrentTime) {
-        return
+        return;
       }
+
+      const storageKey = getVideoResumeStorageKey(mixId);
+      fallbackResumeTimes.set(storageKey, safeCurrentTime);
+      lastPersistedSecondRef.current = safeCurrentTime;
+      resumeTimeRef.current = safeCurrentTime;
 
       try {
-        window.localStorage.setItem(
-          getVideoResumeStorageKey(mixId),
-          String(safeCurrentTime)
-        )
-        lastPersistedSecondRef.current = safeCurrentTime
-        resumeTimeRef.current = safeCurrentTime
-
-        if (options?.updateState) {
-          setResumeTime(safeCurrentTime)
+        if (canUseBrowserStorage()) {
+          window.localStorage.setItem(storageKey, String(safeCurrentTime));
         }
       } catch (error) {
-        console.error('Failed to persist video resume time:', error)
+        console.error("Failed to persist video resume time:", error);
+      }
+
+      if (options?.updateState) {
+        emitVideoResumeTimeChange();
       }
     },
-    [clearPersistedResumeTime, mixId]
-  )
+    [clearPersistedResumeTime, mixId],
+  );
 
   useEffect(() => {
-    const persistedResumeTime = readPersistedResumeTime(mixId)
-    resumeTimeRef.current = persistedResumeTime
+    resumeTimeRef.current = resumeTime;
     lastPersistedSecondRef.current =
-      persistedResumeTime > 0 ? Math.floor(persistedResumeTime) : null
-    setResumeTime(persistedResumeTime)
-  }, [mixId])
+      resumeTime > 0 ? Math.floor(resumeTime) : null;
+  }, [resumeTime]);
 
   useEffect(() => {
-    const video = videoRef.current
+    const video = videoRef.current;
 
     if (
       !video ||
@@ -143,135 +221,142 @@ export default function VideoPlayer({
       video.currentTime > 0 ||
       video.readyState < HTMLMediaElement.HAVE_METADATA
     ) {
-      return
+      return;
     }
 
     const maxResumeTime = Number.isFinite(video.duration)
       ? Math.max(0, video.duration - 1)
-      : resumeTime
+      : resumeTime;
 
-    video.currentTime = Math.min(resumeTime, maxResumeTime)
-  }, [resumeTime])
+    video.currentTime = Math.min(resumeTime, maxResumeTime);
+  }, [resumeTime]);
 
   useEffect(() => {
     const handleAudioPlaybackStarted = () => {
-      pauseVideo()
-    }
+      pauseVideo();
+    };
 
     const handleVideoPlaybackStarted = (event: Event) => {
-      const playbackEvent = event as CustomEvent<VideoPlaybackStartedDetail>
+      const playbackEvent = event as CustomEvent<VideoPlaybackStartedDetail>;
 
       if (playbackEvent.detail?.sourceId !== sourceId) {
-        pauseVideo()
+        pauseVideo();
       }
-    }
+    };
 
     window.addEventListener(
       AUDIO_PLAYBACK_STARTED_EVENT,
       handleAudioPlaybackStarted,
-    )
+    );
     window.addEventListener(
       VIDEO_PLAYBACK_STARTED_EVENT,
       handleVideoPlaybackStarted,
-    )
+    );
 
     return () => {
       window.removeEventListener(
         AUDIO_PLAYBACK_STARTED_EVENT,
         handleAudioPlaybackStarted,
-      )
+      );
       window.removeEventListener(
         VIDEO_PLAYBACK_STARTED_EVENT,
         handleVideoPlaybackStarted,
-      )
-    }
-  }, [pauseVideo, sourceId])
+      );
+    };
+  }, [pauseVideo, sourceId]);
 
   useEffect(() => {
-    const video = videoRef.current
+    const video = videoRef.current;
 
     if (!video) {
-      return
+      return;
     }
 
     const handleLoadedMetadata = () => {
-      const nextResumeTime = resumeTimeRef.current
+      const nextResumeTime = resumeTimeRef.current;
 
       if (nextResumeTime <= 0) {
-        return
+        return;
       }
 
       const maxResumeTime = Number.isFinite(video.duration)
         ? Math.max(0, video.duration - 1)
-        : nextResumeTime
+        : nextResumeTime;
 
-      video.currentTime = Math.min(nextResumeTime, maxResumeTime)
-    }
+      video.currentTime = Math.min(nextResumeTime, maxResumeTime);
+    };
 
     const handleTimeUpdate = () => {
-      persistResumeTime(video.currentTime, video.duration)
-    }
+      persistResumeTime(video.currentTime, video.duration);
+    };
 
     const handlePause = () => {
-      persistResumeTime(video.currentTime, video.duration, { updateState: true })
-    }
+      persistResumeTime(video.currentTime, video.duration, {
+        updateState: true,
+      });
+    };
 
     const handleEnded = () => {
-      clearPersistedResumeTime()
-    }
+      clearPersistedResumeTime();
+    };
 
-    video.addEventListener('loadedmetadata', handleLoadedMetadata)
-    video.addEventListener('timeupdate', handleTimeUpdate)
-    video.addEventListener('pause', handlePause)
-    video.addEventListener('ended', handleEnded)
+    video.addEventListener("loadedmetadata", handleLoadedMetadata);
+    video.addEventListener("timeupdate", handleTimeUpdate);
+    video.addEventListener("pause", handlePause);
+    video.addEventListener("ended", handleEnded);
 
     return () => {
-      video.removeEventListener('loadedmetadata', handleLoadedMetadata)
-      video.removeEventListener('timeupdate', handleTimeUpdate)
-      video.removeEventListener('pause', handlePause)
-      video.removeEventListener('ended', handleEnded)
-    }
-  }, [clearPersistedResumeTime, persistResumeTime])
+      video.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      video.removeEventListener("timeupdate", handleTimeUpdate);
+      video.removeEventListener("pause", handlePause);
+      video.removeEventListener("ended", handleEnded);
+    };
+  }, [clearPersistedResumeTime, persistResumeTime]);
 
   useEffect(() => {
     const persistCurrentVideoTime = () => {
-      const video = videoRef.current
+      const video = videoRef.current;
 
       if (!video) {
-        return
+        return;
       }
 
-      persistResumeTime(video.currentTime, video.duration, { updateState: true })
-    }
+      persistResumeTime(video.currentTime, video.duration, {
+        updateState: true,
+      });
+    };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        persistCurrentVideoTime()
+      if (document.visibilityState === "hidden") {
+        persistCurrentVideoTime();
       }
-    }
+    };
 
-    window.addEventListener('pagehide', persistCurrentVideoTime)
-    window.addEventListener('beforeunload', persistCurrentVideoTime)
-    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener("pagehide", persistCurrentVideoTime);
+    window.addEventListener("beforeunload", persistCurrentVideoTime);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      window.removeEventListener('pagehide', persistCurrentVideoTime)
-      window.removeEventListener('beforeunload', persistCurrentVideoTime)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [persistResumeTime])
+      window.removeEventListener("pagehide", persistCurrentVideoTime);
+      window.removeEventListener("beforeunload", persistCurrentVideoTime);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [persistResumeTime]);
 
   const handlePlay = () => {
-    const { pause, hidePlayerBar } = usePlayer.getState()
+    const { pause, hidePlayerBar } = usePlayer.getState();
 
-    pause()
-    hidePlayerBar()
+    pause();
+    hidePlayerBar();
     window.dispatchEvent(
-      new CustomEvent<VideoPlaybackStartedDetail>(VIDEO_PLAYBACK_STARTED_EVENT, {
-        detail: { sourceId },
-      }),
-    )
-  }
+      new CustomEvent<VideoPlaybackStartedDetail>(
+        VIDEO_PLAYBACK_STARTED_EVENT,
+        {
+          detail: { sourceId },
+        },
+      ),
+    );
+  };
 
   return (
     <video
@@ -286,5 +371,5 @@ export default function VideoPlayer({
     >
       <source src={`/api/stream/${mixId}`} />
     </video>
-  )
+  );
 }

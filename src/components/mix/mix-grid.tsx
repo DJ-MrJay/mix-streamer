@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Music, SearchX, TvMinimalPlay } from "lucide-react";
-import { useDeferredValue, useEffect, useState } from "react";
+import { useDeferredValue, useSyncExternalStore } from "react";
 
 import MixCard from "@/components/mix/mix-card";
 import MixCardPlaceholder from "@/components/mix/mix-card-placeholder";
@@ -47,28 +47,33 @@ const getSearchableText = (
     .toLowerCase();
 };
 
+const subscribeToBrowserCapability = () => () => {};
+
+const isMobile = () =>
+  /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+    navigator.userAgent,
+  );
+
+const isWebKit = () =>
+  /AppleWebKit/i.test(navigator.userAgent) &&
+  !/Chrome|Edg|Firefox|OPR/i.test(navigator.userAgent);
+
+const shouldUseFixedBackground = () => {
+  if (typeof navigator === "undefined") {
+    return false;
+  }
+
+  return !isMobile() && !isWebKit();
+};
+
+const getServerFixedBackgroundSnapshot = () => false;
+
 const HomeHero = () => {
-  const [shouldEnableFixed, setShouldEnableFixed] = useState(false);
-
-  useEffect(() => {
-    const isMobile = () => {
-      // Detect mobile by user agent (covers iOS, Android, etc.)
-      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-        navigator.userAgent,
-      );
-    };
-
-    const isWebKit = () => {
-      // WebKit detection (Safari, iOS browsers, etc.)
-      return (
-        /AppleWebKit/i.test(navigator.userAgent) &&
-        !/Chrome|Edg|Firefox|OPR/i.test(navigator.userAgent)
-      );
-    };
-
-    // Enable bg-fixed ONLY on non-mobile AND non-WebKit devices
-    setShouldEnableFixed(!isMobile() && !isWebKit());
-  }, []);
+  const shouldEnableFixed = useSyncExternalStore(
+    subscribeToBrowserCapability,
+    shouldUseFixedBackground,
+    getServerFixedBackgroundSnapshot,
+  );
 
   return (
     <section
