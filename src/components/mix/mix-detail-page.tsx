@@ -181,7 +181,7 @@ export default async function MixDetailPage({
 
           <div className="flex flex-col items-start gap-6 md:flex-row md:items-end">
             {isVideo ? (
-              <div className="w-full md:w-[34rem]">
+              <div className="w-full md:w-[60%]">
                 <div className="mb-4 flex justify-start md:hidden">
                   <BackButton />
                 </div>

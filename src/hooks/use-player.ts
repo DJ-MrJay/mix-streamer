@@ -176,20 +176,20 @@ export const usePlayer = create<PlayerState>((set, get) => {
     const mediaError = audio.error
 
     if (!mediaError) {
-      return 'Unable to load this mix.'
+      return 'This mix is temporarily unavailable. Please try again later.'
     }
 
     switch (mediaError.code) {
       case MediaError.MEDIA_ERR_ABORTED:
         return 'Playback was interrupted.'
       case MediaError.MEDIA_ERR_NETWORK:
-        return 'Network error while loading audio.'
+        return 'This mix is temporarily unavailable. Please try again later.'
       case MediaError.MEDIA_ERR_DECODE:
-        return 'This audio file could not be decoded.'
+        return 'This mix could not be decoded on your device.'
       case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
-        return 'This audio format is not supported on this device.'
+        return 'This audio format is not supported on your device.'
       default:
-        return 'Unable to play this mix.'
+        return 'This mix is temporarily unavailable. Please try again later.'
     }
   }
 
@@ -203,10 +203,10 @@ export const usePlayer = create<PlayerState>((set, get) => {
     }
 
     if (error instanceof DOMException && error.name === 'NotSupportedError') {
-      return 'This audio format is not supported on this device.'
+      return 'This audio format is not supported on your device.'
     }
 
-    return 'Failed to start playback. Please try again.'
+    return 'This mix is temporarily unavailable. Please try again later.'
   }
 
   const releaseAudio = (audio: HTMLAudioElement | null) => {

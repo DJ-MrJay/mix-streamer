@@ -209,6 +209,7 @@ export async function GET(
       },
       {
         responseType: "stream",
+        retry: false,
         headers: range.isPartial
           ? { Range: `bytes=${range.start}-${range.end}` }
           : undefined,
@@ -225,7 +226,18 @@ export async function GET(
     });
   } catch (error) {
     console.error("Stream error:", error);
-    return new Response("Internal server error", { status: 500 });
+    const upstreamError = error as {
+      code?: number;
+      response?: { status?: number };
+    };
+    const status = upstreamError.code === 403 || upstreamError.response?.status === 403
+      ? 502
+      : 500;
+    const message = status === 502
+      ? "The video is temporarily unavailable because its storage provider rejected the download."
+      : "Internal server error";
+
+    return new Response(message, { status });
   }
 }
 
