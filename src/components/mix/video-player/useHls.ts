@@ -1,0 +1,108 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import type { QualityLevel, VideoElementRef } from "./types";
+
+const HLS_MIME_TYPE = "application/vnd.apple.mpegurl";
+
+export function useHls(
+  videoRef: VideoElementRef,
+  src: string,
+  onReady: () => void,
+  onError: (error: Error) => void,
+) {
+  const hlsRef = useRef<import("hls.js").default | null>(null);
+  const [levels, setLevels] = useState<QualityLevel[]>([]);
+  const [currentLevel, setCurrentLevel] = useState(-1);
+
+  const setQuality = useCallback((level: number) => {
+    if (!hlsRef.current) return;
+    hlsRef.current.currentLevel = level;
+    setCurrentLevel(level);
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !src) return;
+
+    let active = true;
+    let hls: import("hls.js").default | null = null;
+
+    const markReady = () => {
+      if (active) onReady();
+    };
+    const attachNative = () => {
+      video.src = src;
+      video.addEventListener("loadedmetadata", markReady, { once: true });
+      if (video.readyState >= HTMLMediaElement.HAVE_METADATA) markReady();
+    };
+
+    if (!src.includes(".m3u8")) {
+      attachNative();
+      return () => {
+        active = false;
+        video.removeAttribute("src");
+        video.load();
+      };
+    }
+
+    if (video.canPlayType(HLS_MIME_TYPE)) {
+      attachNative();
+      return () => {
+        active = false;
+        video.removeAttribute("src");
+        video.load();
+      };
+    }
+
+    void import("hls.js")
+      .then(({ default: Hls }) => {
+        if (!active) return;
+        if (!Hls.isSupported()) {
+          onError(new Error("This browser does not support HLS playback."));
+          return;
+        }
+
+        hls = new Hls({
+          startLevel: -1,
+          capLevelToPlayerSize: true,
+          maxBufferLength: 18,
+          maxMaxBufferLength: 45,
+          backBufferLength: 30,
+          enableWorker: true,
+          lowLatencyMode: false,
+        });
+        hlsRef.current = hls;
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          setLevels(
+            hls?.levels.map((level, index) => ({
+              index,
+              height: level.height,
+              width: level.width,
+              bitrate: level.bitrate,
+              label: level.height ? `${level.height}p` : `Level ${index + 1}`,
+            })) ?? [],
+          );
+          markReady();
+        });
+        hls.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
+          setCurrentLevel(data.level);
+        });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal) onError(new Error(`HLS error: ${data.details}`));
+        });
+        hls.loadSource(src);
+        hls.attachMedia(video);
+      })
+      .catch(() => onError(new Error("Unable to load the video stream.")));
+
+    return () => {
+      active = false;
+      hls?.destroy();
+      hlsRef.current = null;
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [onError, onReady, src, videoRef]);
+
+  return { levels, currentLevel, setQuality, setAutoQuality: () => setQuality(-1) };
+}

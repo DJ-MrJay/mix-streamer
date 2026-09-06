@@ -63,7 +63,7 @@ export default function SiteFooter() {
           ))}
         </div>
 
-        <p className="text-xs">&copy; {year} DJ Mr. Jay Mixtapes. All rights reserved.</p>
+        <p className="text-xs">&copy; 2005 - {year} DJ Mr. Jay Mixtapes. All rights reserved.</p>
 
         <p className="text-xs">
           Developed and carefully curated by{" "}
