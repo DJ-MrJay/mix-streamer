@@ -127,16 +127,43 @@ const getConfiguredDriveFolderIds = ({
   folderIdOverride?: string | null;
   videoFolderIdOverride?: string | null;
 }) => {
+  const configuredFolderIds = [
+    process.env.GOOGLE_DRIVE_MEDIA_FOLDER_ID?.trim(),
+    process.env.GOOGLE_DRIVE_AUDIO_FOLDER_ID?.trim(),
+    process.env.GOOGLE_DRIVE_FOLDER_ID?.trim(),
+  ].filter((value): value is string => Boolean(value));
+  const configuredVideoFolderIds = [
+    process.env.GOOGLE_DRIVE_VIDEO_FOLDER_ID?.trim(),
+  ].filter((value): value is string => Boolean(value));
+  const validateFolderId = (folderId: string) => {
+    if (!/^[A-Za-z0-9_-]{1,256}$/.test(folderId)) {
+      throw new Error("Invalid Google Drive folder ID.");
+    }
+
+    return folderId;
+  };
+  const resolveFolderId = (
+    override: string | null | undefined,
+    configuredIds: string[],
+  ): string | null => {
+    const requestedFolderId = override?.trim();
+
+    if (requestedFolderId && !configuredIds.includes(requestedFolderId)) {
+      throw new Error(
+        "The requested Drive folder is not an approved import folder.",
+      );
+    }
+
+    const resolvedFolderId = requestedFolderId || configuredIds[0];
+
+    return resolvedFolderId ? validateFolderId(resolvedFolderId) : null;
+  };
   const folderId =
-    folderIdOverride?.trim() ||
-    process.env.GOOGLE_DRIVE_MEDIA_FOLDER_ID?.trim() ||
-    process.env.GOOGLE_DRIVE_AUDIO_FOLDER_ID?.trim() ||
-    process.env.GOOGLE_DRIVE_FOLDER_ID?.trim() ||
-    "";
-  const videoFolderId =
-    videoFolderIdOverride?.trim() ||
-    process.env.GOOGLE_DRIVE_VIDEO_FOLDER_ID?.trim() ||
-    "";
+    resolveFolderId(folderIdOverride, configuredFolderIds);
+  const videoFolderId = resolveFolderId(
+    videoFolderIdOverride,
+    configuredVideoFolderIds,
+  );
 
   if (!folderId && !videoFolderId) {
     throw new Error(

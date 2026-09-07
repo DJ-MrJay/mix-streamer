@@ -126,20 +126,7 @@ export default function MetadataSyncPanel({
 
           <CardContent>
             <form action={importFormAction} className="space-y-5">
-              <div className="grid gap-4 lg:grid-cols-3">
-                <label className="space-y-2">
-                  <span className="text-sm font-medium text-foreground">
-                    Admin token
-                  </span>
-                  <Input
-                    type="password"
-                    name="token"
-                    placeholder="Enter MIX_METADATA_SYNC_TOKEN"
-                    autoComplete="current-password"
-                    required
-                  />
-                </label>
-
+              <div className="grid gap-4 lg:grid-cols-2">
                 <label className="space-y-2">
                   <span className="text-sm font-medium text-foreground">
                     Drive audio folder ID
@@ -381,19 +368,6 @@ export default function MetadataSyncPanel({
             <CardContent>
               <form action={metadataFormAction} className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
-                  <label className="space-y-2">
-                    <span className="text-sm font-medium text-foreground">
-                      Admin token
-                    </span>
-                    <Input
-                      type="password"
-                      name="token"
-                      placeholder="Enter MIX_METADATA_SYNC_TOKEN"
-                      autoComplete="current-password"
-                      required
-                    />
-                  </label>
-
                   <label className="space-y-2">
                     <span className="text-sm font-medium text-foreground">
                       Batch size

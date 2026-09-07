@@ -4,6 +4,8 @@ import {
   syncMixMetadataBatch,
   syncMixMetadataById,
 } from '@/lib/mix-metadata'
+import { hasValidAdminToken } from '@/lib/admin-auth'
+import { getAdminUser } from '@/lib/admin-session'
 
 export const runtime = 'nodejs'
 
@@ -23,16 +25,6 @@ const getRequestToken = (request: NextRequest) => {
   return request.headers.get('x-metadata-sync-token')?.trim() || null
 }
 
-const getExpectedToken = () => {
-  const token = process.env.MIX_METADATA_SYNC_TOKEN?.trim()
-
-  if (!token) {
-    throw new Error('MIX_METADATA_SYNC_TOKEN is not set')
-  }
-
-  return token
-}
-
 const normalizeLimit = (value: number | undefined) => {
   if (!Number.isFinite(value)) {
     return 25
@@ -43,10 +35,10 @@ const normalizeLimit = (value: number | undefined) => {
 
 export async function POST(request: NextRequest) {
   try {
-    const expectedToken = getExpectedToken()
     const requestToken = getRequestToken(request)
+    const adminUser = await getAdminUser()
 
-    if (!requestToken || requestToken !== expectedToken) {
+    if (!adminUser && !hasValidAdminToken(requestToken)) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 })
     }
 

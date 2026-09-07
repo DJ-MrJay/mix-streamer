@@ -15,17 +15,22 @@ type AudioFileDetails = {
 };
 
 type DriveFileLookupResult = {
-  data: { drive_file_id: string } | null;
+  data: { drive_file_id: string; published: boolean } | null;
   error: { message: string } | null;
 };
 
 type MixDriveLookupTable = {
-  select: (columns: "drive_file_id") => {
+  select: (columns: "drive_file_id, published") => {
     eq: (
-      column: "id",
-      value: string,
+      column: "id" | "published",
+      value: string | boolean,
     ) => {
-      single: () => PromiseLike<DriveFileLookupResult>;
+      eq: (
+        column: "id" | "published",
+        value: string | boolean,
+      ) => {
+        single: () => PromiseLike<DriveFileLookupResult>;
+      };
     };
   };
 };
@@ -48,8 +53,9 @@ const getAudioFileDetails = async (
   const drive = getDrive();
   const mixesTable = supabase.from("mixes") as unknown as MixDriveLookupTable;
   const { data: mix, error } = await mixesTable
-    .select("drive_file_id")
+    .select("drive_file_id, published")
     .eq("id", mixId)
+    .eq("published", true)
     .single();
 
   if (error || !mix) {

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
+import { requireAdmin } from '@/lib/admin-session'
 import { importNewMixesFromDriveFolder } from '@/lib/drive-folder-import'
 import { syncMixMetadataBatch } from '@/lib/mix-metadata'
 
@@ -52,16 +53,6 @@ export type MetadataSyncActionState = {
   }>
 }
 
-const getExpectedToken = () => {
-  const token = process.env.MIX_METADATA_SYNC_TOKEN?.trim()
-
-  if (!token) {
-    throw new Error('MIX_METADATA_SYNC_TOKEN is not set')
-  }
-
-  return token
-}
-
 const normalizeLimit = (value: FormDataEntryValue | null) => {
   const parsedValue = Number.parseInt(String(value ?? ''), 10)
 
@@ -76,29 +67,12 @@ const isChecked = (value: FormDataEntryValue | null) => value === 'on'
 const normalizeFolderId = (value: FormDataEntryValue | null) =>
   String(value ?? '').trim() || null
 
-const getValidatedTokenError = (submittedToken: string, expectedToken: string) =>
-  !submittedToken || submittedToken !== expectedToken
-    ? 'The admin token is invalid.'
-    : null
-
 export async function runDriveFolderImportAction(
   _previousState: DriveImportActionState,
   formData: FormData
 ): Promise<DriveImportActionState> {
   try {
-    const expectedToken = getExpectedToken()
-    const submittedToken = String(formData.get('token') ?? '').trim()
-    const tokenError = getValidatedTokenError(submittedToken, expectedToken)
-
-    if (tokenError) {
-      return {
-        status: 'error',
-        message: tokenError,
-        summary: null,
-        importedMixes: [],
-        metadataFailures: [],
-      }
-    }
+    await requireAdmin()
 
     const result = await importNewMixesFromDriveFolder({
       folderId: normalizeFolderId(formData.get('folderId')),
@@ -169,18 +143,7 @@ export async function runMetadataBatchSyncAction(
   formData: FormData
 ): Promise<MetadataSyncActionState> {
   try {
-    const expectedToken = getExpectedToken()
-    const submittedToken = String(formData.get('token') ?? '').trim()
-    const tokenError = getValidatedTokenError(submittedToken, expectedToken)
-
-    if (tokenError) {
-      return {
-        status: 'error',
-        message: tokenError,
-        summary: null,
-        failures: [],
-      }
-    }
+    await requireAdmin()
 
     const limit = normalizeLimit(formData.get('limit'))
     const publishedOnly = isChecked(formData.get('publishedOnly'))
