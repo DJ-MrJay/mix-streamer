@@ -45,9 +45,6 @@ export default function AdminLoginPage() {
             Admin
           </p>
           <h1 className="text-2xl font-semibold text-foreground">Sign in</h1>
-          <p className="text-sm text-muted-foreground">
-            Use your authorized Supabase account to continue.
-          </p>
         </div>
 
         <div className="space-y-4">
@@ -64,7 +61,9 @@ export default function AdminLoginPage() {
           </label>
 
           <label className="block space-y-2">
-            <span className="text-sm font-medium text-foreground">Password</span>
+            <span className="text-sm font-medium text-foreground">
+              Password
+            </span>
             <input
               type="password"
               value={password}

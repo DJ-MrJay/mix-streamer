@@ -376,7 +376,7 @@ export default function MetadataSyncPanel({
                       type="number"
                       name="limit"
                       min="1"
-                      max="100"
+                      max="150"
                       defaultValue="25"
                       required
                     />

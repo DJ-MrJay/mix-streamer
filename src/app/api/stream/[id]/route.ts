@@ -7,6 +7,74 @@ import { getSupabase } from "@/lib/supabase";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_WINDOW = 60;
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+
+const getRequestKey = (request: NextRequest) => {
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  const realIp = request.headers.get("x-real-ip");
+
+  return forwardedFor?.split(",")[0]?.trim() || realIp || "unknown";
+};
+
+const enforceRateLimit = (request: NextRequest) => {
+  const key = getRequestKey(request);
+  const now = Date.now();
+  const entry = rateLimitMap.get(key);
+
+  if (!entry || entry.resetAt <= now) {
+    rateLimitMap.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+
+  if (entry.count >= MAX_REQUESTS_PER_WINDOW) {
+    return false;
+  }
+
+  entry.count += 1;
+  return true;
+};
+
+const getAllowedOrigin = (request: NextRequest) => {
+  const origin = request.headers.get("origin");
+
+  if (!origin) {
+    return null;
+  }
+
+  try {
+    const parsedOrigin = new URL(origin);
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.SITE_URL;
+    const allowedOrigins = new Set<string>([
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      "http://localhost:3001",
+      "http://127.0.0.1:3001",
+    ]);
+
+    if (siteUrl) {
+      allowedOrigins.add(new URL(siteUrl).origin);
+    }
+
+    return allowedOrigins.has(parsedOrigin.origin) ? parsedOrigin.origin : null;
+  } catch {
+    return null;
+  }
+};
+
+const addCorsHeaders = (headers: Headers, request: NextRequest) => {
+  const allowedOrigin = getAllowedOrigin(request);
+
+  if (allowedOrigin) {
+    headers.set("Access-Control-Allow-Origin", allowedOrigin);
+  }
+
+  headers.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "Range, Content-Type");
+  headers.set("Vary", "Origin");
+};
+
 type AudioFileDetails = {
   fileId: string;
   fileName: string;
@@ -86,6 +154,7 @@ const buildResponseHeaders = ({
   isPartial,
   fileName,
   isDownload,
+  request,
 }: {
   contentType: string;
   fileSize: number;
@@ -94,6 +163,7 @@ const buildResponseHeaders = ({
   isPartial: boolean;
   fileName: string;
   isDownload: boolean;
+  request: NextRequest;
 }) => {
   const headers = new Headers();
   headers.set("Content-Type", contentType);
@@ -104,9 +174,7 @@ const buildResponseHeaders = ({
     getContentDisposition(fileName, isDownload),
   );
   headers.set("Cache-Control", "no-store");
-  headers.set("Access-Control-Allow-Origin", "*");
-  headers.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Range, Content-Type");
+  addCorsHeaders(headers, request);
 
   if (isPartial) {
     headers.set("Content-Range", `bytes ${start}-${end}/${fileSize}`);
@@ -174,6 +242,16 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
+    if (!enforceRateLimit(req)) {
+      return new Response("Too many requests", {
+        status: 429,
+        headers: {
+          "Retry-After": "60",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
     const drive = getDrive();
     const params = await context.params;
     const fileDetails = await getAudioFileDetails(params.id);
@@ -206,6 +284,7 @@ export async function GET(
       isPartial: range.isPartial,
       fileName: fileDetails.fileName,
       isDownload,
+      request: req,
     });
 
     const response = await drive.files.get(
@@ -285,6 +364,7 @@ export async function HEAD(
         isPartial: range.isPartial,
         fileName: fileDetails.fileName,
         isDownload,
+        request: req,
       }),
     });
   } catch (error) {
@@ -293,11 +373,9 @@ export async function HEAD(
   }
 }
 
-// Handle OPTIONS requests for CORS preflight
-export async function OPTIONS() {
+// Handle OPTIONS requests for CORS preflight.
+export async function OPTIONS(req: NextRequest) {
   const headers = new Headers();
-  headers.set("Access-Control-Allow-Origin", "*");
-  headers.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Range, Content-Type");
+  addCorsHeaders(headers, req);
   return new Response(null, { status: 204, headers });
 }

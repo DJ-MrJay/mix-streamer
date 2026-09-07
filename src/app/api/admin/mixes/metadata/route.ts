@@ -63,12 +63,11 @@ export async function POST(request: NextRequest) {
       results,
     })
   } catch (error) {
-    const errorMessage =
-      error instanceof Error ? error.message : 'Metadata sync failed.'
+    console.error('Metadata sync failed', error)
 
     return Response.json(
       {
-        error: errorMessage,
+        error: 'Metadata sync failed.',
       },
       { status: 500 }
     )
