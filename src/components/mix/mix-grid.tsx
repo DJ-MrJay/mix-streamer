@@ -199,7 +199,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
 
     return (
       <>
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-2 py-2 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] sm:hidden [&::-webkit-scrollbar]:hidden">
+        <div className="flex snap-x snap-mandatory gap-4 overflow-x-visible py-2 scroll-smooth  [scrollbar-width:none] [-ms-overflow-style:none] sm:hidden [&::-webkit-scrollbar]:hidden">
           {items.map((mix, index) => (
             <div
               key={mix.id}
