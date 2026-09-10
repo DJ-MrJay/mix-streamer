@@ -16,10 +16,7 @@ const initialState: VideoPlayerState = {
   playbackRate: 1,
 };
 
-export function useVideoPlayer(
-  props: VideoPlayerProps,
-  onReady: () => void,
-) {
+export function useVideoPlayer(props: VideoPlayerProps, onReady: () => void) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const propsRef = useRef(props);
   const onReadyRef = useRef(onReady);
@@ -51,24 +48,34 @@ export function useVideoPlayer(
 
     video.muted = propsRef.current.muted ?? false;
     const events = ["timeupdate", "progress", "durationchange", "volumechange"];
-    const onWaiting = () => setState((current) => ({ ...current, isBuffering: true }));
+    const onWaiting = () =>
+      setState((current) => ({ ...current, isBuffering: true }));
     const onPlaying = () => {
-      setState((current) => ({ ...current, isBuffering: false, isPlaying: true, error: null }));
+      setState((current) => ({
+        ...current,
+        isBuffering: false,
+        isPlaying: true,
+        error: null,
+      }));
       propsRef.current.onPlay?.();
     };
     const onPause = () => {
-      setState((current) => ({ ...current, isBuffering: false, isPlaying: false }));
+      setState((current) => ({
+        ...current,
+        isBuffering: false,
+        isPlaying: false,
+      }));
       propsRef.current.onPause?.();
     };
     const onEnded = () => {
-      setState((current) => ({ ...current, isPlaying: false, isBuffering: false }));
+      setState((current) => ({
+        ...current,
+        isPlaying: false,
+        isBuffering: false,
+      }));
       propsRef.current.onEnded?.();
     };
     const onLoadedMetadata = () => {
-      const resumeTime = propsRef.current.resumeTime;
-      if (resumeTime && resumeTime > 0) {
-        video.currentTime = Math.min(resumeTime, Math.max(0, video.duration - 1));
-      }
       onReadyRef.current();
       updateFromVideo();
     };
@@ -87,7 +94,9 @@ export function useVideoPlayer(
     video.addEventListener("error", onError);
 
     return () => {
-      events.forEach((event) => video.removeEventListener(event, updateFromVideo));
+      events.forEach((event) =>
+        video.removeEventListener(event, updateFromVideo),
+      );
       video.removeEventListener("waiting", onWaiting);
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("pause", onPause);
@@ -96,6 +105,33 @@ export function useVideoPlayer(
       video.removeEventListener("error", onError);
     };
   }, [updateFromVideo]);
+
+  // Apply the persisted resume position once metadata is available.
+  // Lives in its own effect so it still runs when resumeTime arrives after
+  // the video has already loaded its metadata (e.g. from localStorage on the
+  // second client render, or from a bfcache restore).
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const resumeTime = props.resumeTime;
+    if (!resumeTime || resumeTime <= 0) return;
+
+    const applyResume = () => {
+      const maxResumeTime = Number.isFinite(video.duration)
+        ? Math.max(0, video.duration - 1)
+        : resumeTime;
+      video.currentTime = Math.min(resumeTime, maxResumeTime);
+    };
+
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      applyResume();
+      return;
+    }
+
+    video.addEventListener("loadedmetadata", applyResume, { once: true });
+    return () => video.removeEventListener("loadedmetadata", applyResume);
+  }, [props.resumeTime]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -112,12 +148,15 @@ export function useVideoPlayer(
   const seekTo = useCallback((time: number) => {
     if (videoRef.current) videoRef.current.currentTime = time;
   }, []);
-  const setVolume = useCallback((volume: number) => {
-    if (!videoRef.current) return;
-    videoRef.current.volume = Math.max(0, Math.min(1, volume));
-    videoRef.current.muted = volume === 0;
-    updateFromVideo();
-  }, [updateFromVideo]);
+  const setVolume = useCallback(
+    (volume: number) => {
+      if (!videoRef.current) return;
+      videoRef.current.volume = Math.max(0, Math.min(1, volume));
+      videoRef.current.muted = volume === 0;
+      updateFromVideo();
+    },
+    [updateFromVideo],
+  );
   const toggleMute = useCallback(() => {
     if (!videoRef.current) return;
     videoRef.current.muted = !videoRef.current.muted;
@@ -135,5 +174,15 @@ export function useVideoPlayer(
     else await video.requestPictureInPicture();
   }, []);
 
-  return { videoRef, state, setState, togglePlay, seekTo, setVolume, toggleMute, setPlaybackRate, togglePiP };
+  return {
+    videoRef,
+    state,
+    setState,
+    togglePlay,
+    seekTo,
+    setVolume,
+    toggleMute,
+    setPlaybackRate,
+    togglePiP,
+  };
 }
