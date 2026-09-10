@@ -4,6 +4,9 @@ import { AUDIO_PLAYBACK_STARTED_EVENT } from '@/lib/playback-coordination'
 import type { MixGenre, MixMediaType } from '@/types/mix'
 
 const PLAYER_SESSION_STORAGE_KEY = 'mix-streamer-player-session'
+const AUDIO_RESUME_STORAGE_PREFIX = 'mix-streamer-audio-resume:'
+const PERSIST_INTERVAL_MS = 1500
+const fallbackAudioResumeTimes = new Map<string, number>()
 
 export interface PlayerTrack {
   id: string
@@ -50,9 +53,40 @@ export const usePlayer = create<PlayerState>((set, get) => {
   let audioCleanup: (() => void) | null = null
   let lifecycleListenersAttached = false
   let lastPersistedSessionSnapshot: string | null = null
+  let lastPersistedAt = 0
 
   const canUseBrowserStorage = () =>
     typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
+
+  const getAudioResumeKey = (trackId: string) =>
+    `${AUDIO_RESUME_STORAGE_PREFIX}${trackId}`
+
+  const readAudioResumeTime = (trackId: string) => {
+    if (!canUseBrowserStorage()) {
+      return 0
+    }
+
+    try {
+      const value = Number(window.localStorage.getItem(getAudioResumeKey(trackId)))
+      return Number.isFinite(value) && value > 0 ? value : 0
+    } catch (error) {
+      console.error('Failed to read persisted audio resume time:', error)
+      return fallbackAudioResumeTimes.get(trackId) ?? 0
+    }
+  }
+
+  const clearAudioResumeTime = (trackId: string) => {
+    if (!canUseBrowserStorage()) {
+      return
+    }
+
+    try {
+      window.localStorage.removeItem(getAudioResumeKey(trackId))
+    } catch (error) {
+      console.error('Failed to clear persisted audio resume time:', error)
+    }
+    fallbackAudioResumeTimes.delete(trackId)
+  }
 
   const readPersistedPlayerSession = (): PersistedPlayerSession | null => {
     if (!canUseBrowserStorage()) {
@@ -103,13 +137,18 @@ export const usePlayer = create<PlayerState>((set, get) => {
     try {
       window.localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY)
       lastPersistedSessionSnapshot = null
+      lastPersistedAt = 0
     } catch (error) {
       console.error('Failed to clear persisted player session:', error)
     }
   }
 
-  const persistPlayerSession = () => {
+  const persistPlayerSession = (force = false) => {
     if (!canUseBrowserStorage()) {
+      return
+    }
+
+    if (!force && Date.now() - lastPersistedAt < PERSIST_INTERVAL_MS) {
       return
     }
 
@@ -125,11 +164,17 @@ export const usePlayer = create<PlayerState>((set, get) => {
       : 0
 
     if (Number.isFinite(duration) && duration > 0 && safeCurrentTime >= duration) {
+      clearAudioResumeTime(currentTrack.id)
       clearPersistedPlayerSession()
       return
     }
 
+    fallbackAudioResumeTimes.set(currentTrack.id, safeCurrentTime)
     try {
+      window.localStorage.setItem(
+        getAudioResumeKey(currentTrack.id),
+        String(safeCurrentTime),
+      )
       const serializedSession = JSON.stringify({
         track: currentTrack,
         currentTime: safeCurrentTime,
@@ -144,6 +189,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
         serializedSession
       )
       lastPersistedSessionSnapshot = serializedSession
+      lastPersistedAt = Date.now()
     } catch (error) {
       console.error('Failed to persist player session:', error)
     }
@@ -155,12 +201,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
     }
 
     const persistOnHidden = () => {
-      persistPlayerSession()
+      persistPlayerSession(true)
     }
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
-        persistPlayerSession()
+        persistPlayerSession(true)
       }
     }
 
@@ -226,7 +272,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
   const attachAudioListeners = (
     audio: HTMLAudioElement,
-    resumeTime = 0
+    resumeTime = 0,
+    audioTrackId: string,
   ) => {
     const syncState = (state: Partial<PlayerState>) => {
       if (!isActiveAudio(audio)) {
@@ -274,10 +321,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
     const onPause = () => {
       syncState({ isLoading: false, isPlaying: false })
+      persistPlayerSession(true)
     }
 
     const onEnded = () => {
       syncState({ currentTime: 0, isLoading: false, isPlaying: false })
+      clearAudioResumeTime(audioTrackId)
       clearPersistedPlayerSession()
     }
 
@@ -315,7 +364,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
   const createAudio = (track: PlayerTrack, resumeTime = 0) => {
     const audio = new Audio(`/api/stream/${track.id}`)
     audio.preload = 'metadata'
-    audioCleanup = attachAudioListeners(audio, resumeTime)
+    audioCleanup = attachAudioListeners(audio, resumeTime, track.id)
     return audio
   }
 
@@ -416,7 +465,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
       releaseAudio(currentAudio)
 
-      const audio = createAudio(track)
+      const audio = createAudio(track, readAudioResumeTime(track.id))
       audio.preload = autoplay ? 'auto' : 'metadata'
 
       set({
@@ -462,9 +511,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
     },
 
     stop: () => {
-      const { audio } = get()
+      const { audio, currentTrack } = get()
 
       releaseAudio(audio)
+      if (currentTrack) {
+        clearAudioResumeTime(currentTrack.id)
+      }
       clearPersistedPlayerSession()
       set({
         currentTrack: null,

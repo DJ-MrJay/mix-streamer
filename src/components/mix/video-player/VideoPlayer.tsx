@@ -107,22 +107,41 @@ export function VideoPlayer({
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    const persist = () => {
+    let lastPersistedAt = 0;
+    const persist = (force = false) => {
+      if (!force && Date.now() - lastPersistedAt < 1500) {
+        return;
+      }
+
       if (
         video.ended ||
         (video.duration > 0 && video.currentTime >= video.duration - 1)
       )
         onClearResumeTime?.();
       else onResumeTimeChange?.(video.currentTime, video.duration);
+      lastPersistedAt = Date.now();
     };
-    video.addEventListener("timeupdate", () =>
-      onTimeUpdate?.(video.currentTime),
-    );
-    video.addEventListener("pause", persist);
-    window.addEventListener("pagehide", persist);
+    const handleTimeUpdate = () => {
+      onTimeUpdate?.(video.currentTime);
+      persist();
+    };
+    const handlePause = () => {
+      persist(true);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        persist(true);
+      }
+    };
+    video.addEventListener("timeupdate", handleTimeUpdate);
+    video.addEventListener("pause", handlePause);
+    window.addEventListener("pagehide", handlePause);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
-      video.removeEventListener("pause", persist);
-      window.removeEventListener("pagehide", persist);
+      video.removeEventListener("timeupdate", handleTimeUpdate);
+      video.removeEventListener("pause", handlePause);
+      window.removeEventListener("pagehide", handlePause);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [onClearResumeTime, onResumeTimeChange, onTimeUpdate, videoRef]);
 

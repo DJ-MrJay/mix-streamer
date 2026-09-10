@@ -48,13 +48,17 @@ export default function VideoPlayer({
   const persist = useCallback(
     (time: number, duration: number) => {
       const key = getStorageKey(mixId);
-      if (!time || (duration > 0 && time >= duration - 1)) {
-        fallbackResumeTimes.delete(key);
-        window.localStorage.removeItem(key);
-      } else {
-        const safeTime = Math.floor(time);
-        fallbackResumeTimes.set(key, safeTime);
-        window.localStorage.setItem(key, String(safeTime));
+      try {
+        if (!time || (duration > 0 && time >= duration - 1)) {
+          fallbackResumeTimes.delete(key);
+          window.localStorage.removeItem(key);
+        } else {
+          const safeTime = Math.floor(time);
+          fallbackResumeTimes.set(key, safeTime);
+          window.localStorage.setItem(key, String(safeTime));
+        }
+      } catch {
+        fallbackResumeTimes.set(key, Math.max(0, Math.floor(time)));
       }
       window.dispatchEvent(new Event(resumeChangedEvent));
     },
@@ -63,12 +67,16 @@ export default function VideoPlayer({
   const clearResume = useCallback(() => {
     const key = getStorageKey(mixId);
     fallbackResumeTimes.delete(key);
-    window.localStorage.removeItem(key);
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+    }
     window.dispatchEvent(new Event(resumeChangedEvent));
   }, [mixId]);
 
   return (
     <CustomVideoPlayer
+      key={mixId}
       src={`/api/stream/${mixId}`}
       poster={poster}
       title={title}
