@@ -28,14 +28,8 @@ export default function MixCard({
   const router = useRouter();
   const { startRouteLoading } = useRouteLoading();
 
-  const {
-    currentTrack,
-    setTrack,
-    play,
-    pause,
-    isPlaying,
-    isLoading,
-  } = usePlayer();
+  const { currentTrack, setTrack, play, pause, isPlaying, isLoading } =
+    usePlayer();
 
   const [imageError, setImageError] = useState(false);
 
@@ -49,8 +43,8 @@ export default function MixCard({
   const playButtonLabel = isVideo
     ? `Watch ${trackInfo.title}`
     : isCurrentlyPlaying
-    ? `Pause ${trackInfo.title}`
-    : `Play ${trackInfo.title}`;
+      ? `Pause ${trackInfo.title}`
+      : `Play ${trackInfo.title}`;
 
   const getGradientStyle = (id: string) => {
     const hash = id
@@ -133,8 +127,14 @@ export default function MixCard({
         <div
           className={`relative overflow-hidden rounded-sm bg-card text-card-foreground ${
             isCurrentTrack ? "border border-primary/40" : ""
-          } flex-shrink-0 ${smallCover ? "w-14 md:w-20" : "w-28 md:w-36"}`}>
-            <div className={(isVideo ? "aspect-video" : "aspect-square") + " relative overflow-hidden"}>
+          } flex-shrink-0 ${smallCover ? "w-14 md:w-20" : "w-28 md:w-36"}`}
+        >
+          <div
+            className={
+              (isVideo ? "aspect-video" : "aspect-square") +
+              " relative overflow-hidden"
+            }
+          >
             {mix.cover_image_url && !imageError ? (
               <AppImage
                 src={mix.cover_image_url}
@@ -197,7 +197,9 @@ export default function MixCard({
           </h3>
 
           {trackInfo.artist && (
-            <p className="truncate text-sm text-muted-foreground">{trackInfo.artist}</p>
+            <p className="truncate text-sm text-muted-foreground">
+              {trackInfo.artist}
+            </p>
           )}
         </div>
 
@@ -215,13 +217,13 @@ export default function MixCard({
   return (
     <div
       onClick={handleCardClick}
-      className={`group relative flex h-full cursor-pointer flex-col rounded-sm transition-all duration-800 ${
+      className={`group relative flex h-full cursor-pointer flex-col rounded-sm transition-all duration-300 ${
         disableHoverRing ? "" : "sm:hover:ring-6 sm:hover:ring-muted"
-      } ${isCurrentTrack ? "ring-2 ring-primary/45" : ""}`}
+      }`}
     >
       <div
-        className={`flex h-full w-full flex-col overflow-hidden rounded-sm bg-card text-card-foreground ${
-          isCurrentTrack ? "border border-primary/40" : ""
+        className={`flex h-full w-full flex-col overflow-hidden rounded-sm border-2 bg-card text-card-foreground ${
+          isCurrentTrack ? "border-primary/45" : "border-hidden"
         }`}
       >
         {/* Album Art */}

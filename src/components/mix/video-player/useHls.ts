@@ -11,8 +11,13 @@ export function useHls(
   onError: (error: Error) => void,
 ) {
   const hlsRef = useRef<import("hls.js").default | null>(null);
+  const onReadyRef = useRef(onReady);
+  const onErrorRef = useRef(onError);
   const [levels, setLevels] = useState<QualityLevel[]>([]);
   const [currentLevel, setCurrentLevel] = useState(-1);
+
+  onReadyRef.current = onReady;
+  onErrorRef.current = onError;
 
   const setQuality = useCallback((level: number) => {
     if (!hlsRef.current) return;
@@ -28,7 +33,7 @@ export function useHls(
     let hls: import("hls.js").default | null = null;
 
     const markReady = () => {
-      if (active) onReady();
+      if (active) onReadyRef.current();
     };
     const attachNative = () => {
       video.src = src;
@@ -58,7 +63,7 @@ export function useHls(
       .then(({ default: Hls }) => {
         if (!active) return;
         if (!Hls.isSupported()) {
-          onError(new Error("This browser does not support HLS playback."));
+          onErrorRef.current(new Error("This browser does not support HLS playback."));
           return;
         }
 
@@ -88,12 +93,12 @@ export function useHls(
           setCurrentLevel(data.level);
         });
         hls.on(Hls.Events.ERROR, (_event, data) => {
-          if (data.fatal) onError(new Error(`HLS error: ${data.details}`));
+          if (data.fatal) onErrorRef.current(new Error(`HLS error: ${data.details}`));
         });
         hls.loadSource(src);
         hls.attachMedia(video);
       })
-      .catch(() => onError(new Error("Unable to load the video stream.")));
+      .catch(() => onErrorRef.current(new Error("Unable to load the video stream.")));
 
     return () => {
       active = false;
@@ -102,7 +107,7 @@ export function useHls(
       video.removeAttribute("src");
       video.load();
     };
-  }, [onError, onReady, src, videoRef]);
+  }, [src, videoRef]);
 
   return { levels, currentLevel, setQuality, setAutoQuality: () => setQuality(-1) };
 }

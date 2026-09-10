@@ -185,11 +185,14 @@ export default async function MixDetailPage({
                 <div className="mb-4 flex justify-start md:hidden">
                   <BackButton />
                 </div>
-                <VideoPlayer
-                  mixId={mix.id}
-                  poster={mix.cover_image_url}
-                  title={trackInfo.title}
-                />
+                <div className="-mx-4 md:mx-0">
+                  <VideoPlayer
+                    mixId={mix.id}
+                    poster={mix.cover_image_url}
+                    title={trackInfo.title}
+                    className="rounded-none md:rounded-lg"
+                  />
+                </div>
               </div>
             ) : (
               <div className="grid w-full grid-cols-[1fr_auto_1fr] items-start md:block md:w-64">
@@ -222,7 +225,7 @@ export default async function MixDetailPage({
                 DJ Mr Jay Mixes
               </p>
 
-              <h1 className="mb-2 text-3xl font-bold tracking-tight text-foreground md:text-5xl">
+              <h1 className="mb-2 text-2xl font-bold tracking-tight text-foreground md:text-4xl">
                 {trackInfo.title}
               </h1>
 
@@ -263,7 +266,7 @@ export default async function MixDetailPage({
                   href={`/api/stream/${mix.id}?download=1`}
                   download
                   aria-label={`Download ${trackInfo.title}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-3 text-sm font-medium text-foreground backdrop-blur-sm transition hover:bg-muted sm:px-6"
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 p-2 text-sm font-medium text-foreground backdrop-blur-sm transition hover:bg-muted sm:px-6"
                 >
                   <Download className="size-5" />
                   <span className="hidden sm:inline">Download</span>

@@ -33,10 +33,12 @@ export default function VideoPlayer({
   mixId,
   poster,
   title,
+  className,
 }: {
   mixId: string;
   poster: string | null;
   title: string;
+  className?: string;
 }) {
   const resumeTime = useSyncExternalStore(
     subscribe,
@@ -70,6 +72,7 @@ export default function VideoPlayer({
       src={`/api/stream/${mixId}`}
       poster={poster}
       title={title}
+      className={className}
       resumeTime={resumeTime}
       onResumeTimeChange={persist}
       onClearResumeTime={clearResume}

@@ -21,10 +21,15 @@ export function useVideoPlayer(
   onReady: () => void,
 ) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const propsRef = useRef(props);
+  const onReadyRef = useRef(onReady);
   const [state, setState] = useState<VideoPlayerState>({
     ...initialState,
     isMuted: props.muted ?? false,
   });
+
+  propsRef.current = props;
+  onReadyRef.current = onReady;
 
   const updateFromVideo = useCallback(() => {
     const video = videoRef.current;
@@ -44,32 +49,33 @@ export function useVideoPlayer(
     const video = videoRef.current;
     if (!video) return;
 
-    video.muted = props.muted ?? false;
+    video.muted = propsRef.current.muted ?? false;
     const events = ["timeupdate", "progress", "durationchange", "volumechange"];
     const onWaiting = () => setState((current) => ({ ...current, isBuffering: true }));
     const onPlaying = () => {
       setState((current) => ({ ...current, isBuffering: false, isPlaying: true, error: null }));
-      props.onPlay?.();
+      propsRef.current.onPlay?.();
     };
     const onPause = () => {
       setState((current) => ({ ...current, isBuffering: false, isPlaying: false }));
-      props.onPause?.();
+      propsRef.current.onPause?.();
     };
     const onEnded = () => {
       setState((current) => ({ ...current, isPlaying: false, isBuffering: false }));
-      props.onEnded?.();
+      propsRef.current.onEnded?.();
     };
     const onLoadedMetadata = () => {
-      if (props.resumeTime && props.resumeTime > 0) {
-        video.currentTime = Math.min(props.resumeTime, Math.max(0, video.duration - 1));
+      const resumeTime = propsRef.current.resumeTime;
+      if (resumeTime && resumeTime > 0) {
+        video.currentTime = Math.min(resumeTime, Math.max(0, video.duration - 1));
       }
-      onReady();
+      onReadyRef.current();
       updateFromVideo();
     };
     const onError = () => {
       const error = new Error("Unable to load this video.");
       setState((current) => ({ ...current, error, isBuffering: false }));
-      props.onError?.(error);
+      propsRef.current.onError?.(error);
     };
 
     events.forEach((event) => video.addEventListener(event, updateFromVideo));
@@ -89,7 +95,13 @@ export function useVideoPlayer(
       video.removeEventListener("loadedmetadata", onLoadedMetadata);
       video.removeEventListener("error", onError);
     };
-  }, [onReady, props, updateFromVideo]);
+  }, [updateFromVideo]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = props.muted ?? false;
+  }, [props.muted]);
 
   const togglePlay = useCallback(async () => {
     const video = videoRef.current;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Share2 } from "lucide-react";
+import { Loader2, Forward } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -104,12 +104,12 @@ export default function ShareButton({ title }: ShareButtonProps) {
         onClick={handleShare}
         disabled={isPending}
         aria-label={`Share ${title}`}
-        className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-3 text-sm font-medium text-foreground backdrop-blur-sm transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-70 sm:px-6"
+        className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 p-2 text-sm font-medium text-foreground backdrop-blur-sm transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-70 sm:px-6"
       >
         {isPending ? (
           <Loader2 className="size-5 animate-spin" />
         ) : (
-          <Share2 className="size-5" />
+          <Forward className="size-5" />
         )}
         <span className="hidden sm:inline">
           {isPending ? "Sharing..." : "Share"}
