@@ -37,6 +37,7 @@ export default function TopBar({
   const searchEnabled = typeof onSearchValueChange === "function";
   const [theme, setTheme] = useState<AppTheme>("dark");
   const [isMounted, setIsMounted] = useState(false);
+  const [isAtTop, setIsAtTop] = useState(true);
   const [isDesktopSearchOpen, setIsDesktopSearchOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const searchAreaRef = useRef<HTMLDivElement>(null);
@@ -73,6 +74,17 @@ export default function TopBar({
       mobileSearchRef.current?.focus();
     }
   }, [isMobileSearchOpen]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsAtTop(window.scrollY <= 0);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const clearAndCloseSearch = useCallback(() => {
     setIsDesktopSearchOpen(false);
@@ -208,7 +220,11 @@ export default function TopBar({
     theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   return (
-    <header className="sticky top-0 z-30 bg-background/90 backdrop-blur-xl">
+    <header
+      className={`sticky top-0 z-30 border-b transition-colors duration-300 ${
+        isAtTop ? "border-border" : "border-transparent"
+      } bg-background/90 backdrop-blur-xl`}
+    >
       <div className="mx-auto w-full max-w-6xl px-4 py-3">
         <div className="relative flex items-center gap-4">
           <Link
