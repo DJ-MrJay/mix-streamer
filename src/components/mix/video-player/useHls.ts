@@ -3,12 +3,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { QualityLevel, VideoElementRef } from "./types";
 
 const HLS_MIME_TYPE = "application/vnd.apple.mpegurl";
+const MIN_BITRATE = 192_000;
+const MAX_RECOVERY_ATTEMPTS = 3;
 
 export function useHls(
   videoRef: VideoElementRef,
   src: string,
   onReady: () => void,
   onError: (error: Error) => void,
+  retryKey = 0,
 ) {
   const hlsRef = useRef<import("hls.js").default | null>(null);
   const onReadyRef = useRef(onReady);
@@ -16,12 +19,16 @@ export function useHls(
   const [levels, setLevels] = useState<QualityLevel[]>([]);
   const [currentLevel, setCurrentLevel] = useState(-1);
 
-  onReadyRef.current = onReady;
-  onErrorRef.current = onError;
+  useEffect(() => {
+    onReadyRef.current = onReady;
+    onErrorRef.current = onError;
+  }, [onError, onReady]);
 
   const setQuality = useCallback((level: number) => {
-    if (!hlsRef.current) return;
-    hlsRef.current.currentLevel = level;
+    const hls = hlsRef.current;
+    if (!hls) return;
+    if (level >= 0 && hls.levels[level]?.bitrate < MIN_BITRATE) return;
+    hls.currentLevel = level;
     setCurrentLevel(level);
   }, []);
 
@@ -31,6 +38,8 @@ export function useHls(
 
     let active = true;
     let hls: import("hls.js").default | null = null;
+    let recoveryAttempts = 0;
+    let recoveryTimer: ReturnType<typeof setTimeout> | null = null;
 
     const markReady = () => {
       if (active) onReadyRef.current();
@@ -41,16 +50,7 @@ export function useHls(
       if (video.readyState >= HTMLMediaElement.HAVE_METADATA) markReady();
     };
 
-    if (!src.includes(".m3u8")) {
-      attachNative();
-      return () => {
-        active = false;
-        video.removeAttribute("src");
-        video.load();
-      };
-    }
-
-    if (video.canPlayType(HLS_MIME_TYPE)) {
+    if (!src.includes(".m3u8") || video.canPlayType(HLS_MIME_TYPE)) {
       attachNative();
       return () => {
         active = false;
@@ -70,6 +70,7 @@ export function useHls(
         hls = new Hls({
           startLevel: -1,
           capLevelToPlayerSize: true,
+          minAutoBitrate: MIN_BITRATE,
           maxBufferLength: 18,
           maxMaxBufferLength: 45,
           backBufferLength: 30,
@@ -79,21 +80,43 @@ export function useHls(
         hlsRef.current = hls;
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           setLevels(
-            hls?.levels.map((level, index) => ({
-              index,
-              height: level.height,
-              width: level.width,
-              bitrate: level.bitrate,
-              label: level.height ? `${level.height}p` : `Level ${index + 1}`,
-            })) ?? [],
+            hls?.levels
+              .map((level, index) => ({
+                index,
+                height: level.height,
+                width: level.width,
+                bitrate: level.bitrate,
+                label: level.height ? `${level.height}p` : `Level ${index + 1}`,
+              }))
+              .filter((level) => level.bitrate >= MIN_BITRATE) ?? [],
           );
           markReady();
         });
         hls.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
-          setCurrentLevel(data.level);
+          setCurrentLevel(
+            (hls?.levels[data.level]?.bitrate ?? 0) >= MIN_BITRATE
+              ? data.level
+              : -1,
+          );
         });
         hls.on(Hls.Events.ERROR, (_event, data) => {
-          if (data.fatal) onErrorRef.current(new Error(`HLS error: ${data.details}`));
+          if (!data.fatal) return;
+
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && recoveryAttempts < MAX_RECOVERY_ATTEMPTS) {
+            recoveryAttempts += 1;
+            recoveryTimer = setTimeout(() => {
+              if (active) hls?.startLoad();
+            }, recoveryAttempts * 1000);
+            return;
+          }
+
+          if (data.type === Hls.ErrorTypes.MEDIA_ERROR && recoveryAttempts < MAX_RECOVERY_ATTEMPTS) {
+            recoveryAttempts += 1;
+            hls?.recoverMediaError();
+            return;
+          }
+
+          onErrorRef.current(new Error(`HLS error: ${data.details}`));
         });
         hls.loadSource(src);
         hls.attachMedia(video);
@@ -103,11 +126,12 @@ export function useHls(
     return () => {
       active = false;
       hls?.destroy();
+      if (recoveryTimer) clearTimeout(recoveryTimer);
       hlsRef.current = null;
       video.removeAttribute("src");
       video.load();
     };
-  }, [src, videoRef]);
+  }, [retryKey, src, videoRef]);
 
   return { levels, currentLevel, setQuality, setAutoQuality: () => setQuality(-1) };
 }

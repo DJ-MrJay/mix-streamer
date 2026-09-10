@@ -39,6 +39,7 @@ export type VideoPlayerProps = {
   onEnded?: () => void;
   onTimeUpdate?: (time: number) => void;
   onError?: (error: Error) => void;
+  onRetry?: () => void;
   onResumeTimeChange?: (time: number, duration: number) => void;
   onClearResumeTime?: () => void;
 };

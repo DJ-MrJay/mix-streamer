@@ -11,8 +11,12 @@ export function useFullscreen(containerRef: React.RefObject<HTMLDivElement | nul
 
   const toggleFullscreen = useCallback(async () => {
     if (!containerRef.current) return;
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await containerRef.current.requestFullscreen();
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await containerRef.current.requestFullscreen();
+    } catch {
+      setIsFullscreen(false);
+    }
   }, [containerRef]);
 
   return { isFullscreen, toggleFullscreen };

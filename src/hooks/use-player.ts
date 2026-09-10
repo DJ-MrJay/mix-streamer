@@ -63,7 +63,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
   const readAudioResumeTime = (trackId: string) => {
     if (!canUseBrowserStorage()) {
-      return 0
+      return fallbackAudioResumeTimes.get(trackId) ?? 0
     }
 
     try {
@@ -76,6 +76,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
   }
 
   const clearAudioResumeTime = (trackId: string) => {
+    fallbackAudioResumeTimes.delete(trackId)
+
     if (!canUseBrowserStorage()) {
       return
     }
@@ -85,7 +87,6 @@ export const usePlayer = create<PlayerState>((set, get) => {
     } catch (error) {
       console.error('Failed to clear persisted audio resume time:', error)
     }
-    fallbackAudioResumeTimes.delete(trackId)
   }
 
   const readPersistedPlayerSession = (): PersistedPlayerSession | null => {

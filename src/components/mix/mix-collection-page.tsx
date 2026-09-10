@@ -40,13 +40,24 @@ type MixView = "grid" | "list";
 
 const defaultMixView: MixView = "grid";
 const mixViewChangeEvent = "mix-view-change";
+const mixSortChangeEvent = "mix-sort-change";
 const fallbackMixViews = new Map<string, MixView>();
+const fallbackMixSorts = new Map<string, MixArchiveSortKey>();
 
 const isMixView = (value: string | null): value is MixView =>
   value === "grid" || value === "list";
 
 const getMixViewStorageKey = (mediaType: MixMediaType) =>
   `mix-view:${mediaType}`;
+
+const getMixSortStorageKey = (mediaType: MixMediaType) =>
+  `mix-sort:${mediaType}`;
+
+const isMixSortKey = (value: string | null): value is MixArchiveSortKey =>
+  value === "date" ||
+  value === "name-asc" ||
+  value === "name-desc" ||
+  value === "genre";
 
 const readStoredMixView = (mediaType: MixMediaType): MixView => {
   const storageKey = getMixViewStorageKey(mediaType);
@@ -97,6 +108,58 @@ const writeStoredMixView = (mediaType: MixMediaType, view: MixView) => {
   window.dispatchEvent(new Event(mixViewChangeEvent));
 };
 
+const readStoredMixSort = (mediaType: MixMediaType): MixArchiveSortKey => {
+  const storageKey = getMixSortStorageKey(mediaType);
+
+  if (typeof window === "undefined") {
+    return "date";
+  }
+
+  try {
+    const saved = window.localStorage.getItem(storageKey);
+
+    if (isMixSortKey(saved)) {
+      return saved;
+    }
+  } catch {}
+
+  return fallbackMixSorts.get(storageKey) ?? "date";
+};
+
+const subscribeToMixSortChanges = (onStoreChange: () => void) => {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key?.startsWith("mix-sort:")) {
+      onStoreChange();
+    }
+  };
+
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener(mixSortChangeEvent, onStoreChange);
+
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener(mixSortChangeEvent, onStoreChange);
+  };
+};
+
+const writeStoredMixSort = (
+  mediaType: MixMediaType,
+  sortKey: MixArchiveSortKey,
+) => {
+  const storageKey = getMixSortStorageKey(mediaType);
+  fallbackMixSorts.set(storageKey, sortKey);
+
+  try {
+    window.localStorage.setItem(storageKey, sortKey);
+  } catch {}
+
+  window.dispatchEvent(new Event(mixSortChangeEvent));
+};
+
 const getServerMixView = () => defaultMixView;
 
 const useStoredMixView = (mediaType: MixMediaType) =>
@@ -104,6 +167,13 @@ const useStoredMixView = (mediaType: MixMediaType) =>
     subscribeToMixViewChanges,
     () => readStoredMixView(mediaType),
     getServerMixView,
+  );
+
+const useStoredMixSort = (mediaType: MixMediaType) =>
+  useSyncExternalStore(
+    subscribeToMixSortChanges,
+    () => readStoredMixSort(mediaType),
+    (): MixArchiveSortKey => "date",
   );
 
 export default function MixCollectionPage({
@@ -120,9 +190,9 @@ export default function MixCollectionPage({
   gridClassName?: string;
 }) {
   const sortMenuRef = useRef<HTMLDivElement | null>(null);
-  const [sortKey, setSortKey] = useState<MixArchiveSortKey>("date");
   const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
   const view = useStoredMixView(mediaType);
+  const sortKey = useStoredMixSort(mediaType);
   const placeholderRules =
     mediaType === "video" ? videoPlaceholderRules : defaultPlaceholderRules;
   const sortedMixes = sortMixesForArchive(mixes, sortKey);
@@ -220,7 +290,7 @@ export default function MixCollectionPage({
                         sortKey === option.key ? "bg-muted/60" : ""
                       }`}
                       onClick={() => {
-                        setSortKey(option.key);
+                        writeStoredMixSort(mediaType, option.key);
                         setIsSortMenuOpen(false);
                       }}
                     >

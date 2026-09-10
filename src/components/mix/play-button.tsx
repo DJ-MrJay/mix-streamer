@@ -43,7 +43,7 @@ export default function PlayButton({ mix }: { mix: PlayerTrack }) {
       onClick={handleClick}
       type="button"
       aria-label={buttonLabel}
-      className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:px-6"
+      className="inline-flex items-center gap-2 rounded-full bg-primary p-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:px-6"
     >
       {isCurrentLoading ? (
         <Loader2 className="size-5 animate-spin" />

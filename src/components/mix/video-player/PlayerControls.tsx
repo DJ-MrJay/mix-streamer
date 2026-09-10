@@ -111,7 +111,6 @@ export function PlayerControls({
   useEffect(() => {
     if (hideTimer.current) clearTimeout(hideTimer.current);
     if (!state.isPlaying) {
-      setVisible(true);
       return;
     }
     if (!menu) {
@@ -141,6 +140,23 @@ export function PlayerControls({
     onSeek(ratio * state.duration);
   };
 
+  const handleSeekKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!state.duration) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+      event.preventDefault();
+      onSeek(Math.max(0, state.currentTime - 5));
+    } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+      event.preventDefault();
+      onSeek(Math.min(state.duration, state.currentTime + 5));
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      onSeek(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      onSeek(Math.max(0, state.duration - 1));
+    }
+  };
+
   return (
     <div
       className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-3 pb-3 pt-14 text-white transition-opacity duration-200 sm:px-4 ${visible || !state.isPlaying ? "opacity-100" : "pointer-events-none opacity-0"}`}
@@ -148,12 +164,14 @@ export function PlayerControls({
       <div
         className="group/seek mb-2 h-3 cursor-pointer py-1"
         onPointerDown={seekFromPointer}
+        onKeyDown={handleSeekKeyDown}
         role="slider"
         aria-label="Video progress"
         aria-valuemin={0}
         aria-valuemax={state.duration}
         aria-valuenow={state.currentTime}
         tabIndex={0}
+        aria-valuetext={`${formatTime(state.currentTime)} of ${formatTime(state.duration)}`}
       >
         <div className="relative h-1 rounded-full bg-white/30 group-hover/seek:h-1.5">
           <div
@@ -176,6 +194,7 @@ export function PlayerControls({
           onClick={onPlay}
           className="rounded p-2 hover:bg-white/15 focus-visible:outline-2"
           aria-label={state.isPlaying ? "Pause" : "Play"}
+          aria-pressed={state.isPlaying}
         >
           {state.isPlaying ? <Pause size={20} /> : <Play size={20} />}
         </button>

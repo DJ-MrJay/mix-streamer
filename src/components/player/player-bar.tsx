@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AppImage from "@/components/ui/app-image";
 import { usePlayer } from "@/hooks/use-player";
+import { useCast } from "@/hooks/use-cast";
 import { getMixHref } from "@/lib/mix-routes";
-import { Play, Pause, Loader2, Volume2, VolumeX, X } from "lucide-react";
+import { Cast, Play, Pause, Loader2, Volume2, VolumeX, X } from "lucide-react";
 
 const shouldIgnorePlayerShortcut = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) {
@@ -34,7 +35,18 @@ export default function PlayerBar() {
     duration,
     isLoading,
     error,
+    audio,
   } = usePlayer();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    audioRef.current = audio;
+  }, [audio]);
+  const { isCasting, isCastAvailable, toggleCast } = useCast({
+    title: currentTrack?.title ?? "DJ Mr. Jay Mix",
+    poster: currentTrack?.cover_image_url,
+    mediaKey: currentTrack?.id,
+    mediaRef: audioRef,
+  });
 
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
@@ -332,6 +344,19 @@ export default function PlayerBar() {
             <div className="hidden text-sm text-white/80 sm:block">
               {formatTime(currentTime)} / {formatTime(duration)}
             </div>
+
+            {isCastAvailable ? (
+              <button
+                type="button"
+                onClick={() => void toggleCast()}
+                className={`hidden p-1 transition hover:text-white sm:block ${
+                  isCasting ? "text-red-400" : "text-gray-400"
+                }`}
+                aria-label={isCasting ? "Stop casting audio" : "Cast audio"}
+              >
+                <Cast size={18} />
+              </button>
+            ) : null}
 
             <button
               onClick={() => void toggle()}

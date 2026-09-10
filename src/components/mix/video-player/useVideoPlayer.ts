@@ -25,8 +25,10 @@ export function useVideoPlayer(props: VideoPlayerProps, onReady: () => void) {
     isMuted: props.muted ?? false,
   });
 
-  propsRef.current = props;
-  onReadyRef.current = onReady;
+  useEffect(() => {
+    propsRef.current = props;
+    onReadyRef.current = onReady;
+  }, [onReady, props]);
 
   const updateFromVideo = useCallback(() => {
     const video = videoRef.current;
@@ -146,7 +148,9 @@ export function useVideoPlayer(props: VideoPlayerProps, onReady: () => void) {
     else video.pause();
   }, []);
   const seekTo = useCallback((time: number) => {
-    if (videoRef.current) videoRef.current.currentTime = time;
+    if (videoRef.current && Number.isFinite(time) && time >= 0) {
+      videoRef.current.currentTime = time;
+    }
   }, []);
   const setVolume = useCallback(
     (volume: number) => {
@@ -170,8 +174,11 @@ export function useVideoPlayer(props: VideoPlayerProps, onReady: () => void) {
   const togglePiP = useCallback(async () => {
     const video = videoRef.current;
     if (!video || !document.pictureInPictureEnabled) return;
-    if (document.pictureInPictureElement) await document.exitPictureInPicture();
-    else await video.requestPictureInPicture();
+    if (document.pictureInPictureElement) {
+      await document.exitPictureInPicture();
+    } else if (document.pictureInPictureElement !== video) {
+      await video.requestPictureInPicture();
+    }
   }, []);
 
   return {

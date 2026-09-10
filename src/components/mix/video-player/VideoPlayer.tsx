@@ -37,15 +37,18 @@ export function VideoPlayer({
   onEnded,
   onTimeUpdate,
   onError,
+  onRetry,
   onResumeTimeChange,
   onClearResumeTime,
 }: VideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sourceId = useId();
   const [ready, setReady] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
   const {
     videoRef,
     state,
+    setState,
     togglePlay,
     seekTo,
     setVolume,
@@ -79,7 +82,11 @@ export function VideoPlayer({
     videoRef,
     src,
     () => setReady(true),
-    (error) => onError?.(error),
+    (error) => {
+      setState((current) => ({ ...current, error, isBuffering: false }));
+      onError?.(error);
+    },
+    retryKey,
   );
   const { isCasting, isCastAvailable, toggleCast } = useCast({
     src,
@@ -166,11 +173,26 @@ export function VideoPlayer({
     try {
       await togglePlay();
     } catch (error) {
+      const playbackError =
+        error instanceof Error ? error : new Error("Playback was blocked.");
+      setState((current) => ({
+        ...current,
+        error: playbackError,
+        isBuffering: false,
+        isPlaying: false,
+      }));
       onError?.(
-        error instanceof Error ? error : new Error("Playback was blocked."),
+        playbackError,
       );
     }
-  }, [onError, sourceId, togglePlay]);
+  }, [onError, setState, sourceId, togglePlay]);
+  const retry = useCallback(() => {
+    onRetry?.();
+    setReady(false);
+    setState((current) => ({ ...current, error: null, isBuffering: false }));
+    setRetryKey((current) => current + 1);
+    videoRef.current?.load();
+  }, [onRetry, setState, videoRef]);
   const seekBy = useCallback(
     (seconds: number) =>
       seekTo(
@@ -240,7 +262,7 @@ export function VideoPlayer({
           <p role="alert">{state.error.message}</p>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={retry}
             className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-black"
           >
             <RotateCcw size={16} /> Retry

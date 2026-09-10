@@ -5,7 +5,6 @@ import { useCallback, useSyncExternalStore } from "react";
 import { VideoPlayer as CustomVideoPlayer } from "./video-player/VideoPlayer";
 
 const getStorageKey = (mixId: string) => `mix-streamer-video-resume:${mixId}`;
-const resumeChangedEvent = "mix-streamer-video-resume-change";
 const fallbackResumeTimes = new Map<string, number>();
 
 const readResumeTime = (mixId: string) => {
@@ -22,10 +21,8 @@ const readResumeTime = (mixId: string) => {
 const subscribe = (onChange: () => void) => {
   if (typeof window === "undefined") return () => undefined;
   window.addEventListener("storage", onChange);
-  window.addEventListener(resumeChangedEvent, onChange);
   return () => {
     window.removeEventListener("storage", onChange);
-    window.removeEventListener(resumeChangedEvent, onChange);
   };
 };
 
@@ -60,7 +57,6 @@ export default function VideoPlayer({
       } catch {
         fallbackResumeTimes.set(key, Math.max(0, Math.floor(time)));
       }
-      window.dispatchEvent(new Event(resumeChangedEvent));
     },
     [mixId],
   );
@@ -71,7 +67,6 @@ export default function VideoPlayer({
       window.localStorage.removeItem(key);
     } catch {
     }
-    window.dispatchEvent(new Event(resumeChangedEvent));
   }, [mixId]);
 
   return (
