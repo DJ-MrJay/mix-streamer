@@ -276,7 +276,7 @@ export default async function MixDetailPage({
                   audioHref={audioVersionHref}
                   videoHref={videoVersionHref}
                 />
-                <ShareButton title={trackInfo.title} />
+                <ShareButton title={trackInfo.title} mediaType={mediaType} />
               </div>
             </div>
           </div>

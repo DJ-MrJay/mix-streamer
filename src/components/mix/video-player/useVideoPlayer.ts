@@ -141,6 +141,16 @@ export function useVideoPlayer(props: VideoPlayerProps, onReady: () => void) {
     video.muted = props.muted ?? false;
   }, [props.muted]);
 
+  const playVideo = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) await video.play();
+  }, []);
+  const pauseVideo = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!video.paused) video.pause();
+  }, []);
   const togglePlay = useCallback(async () => {
     const video = videoRef.current;
     if (!video) return;
@@ -185,6 +195,8 @@ export function useVideoPlayer(props: VideoPlayerProps, onReady: () => void) {
     videoRef,
     state,
     setState,
+    playVideo,
+    pauseVideo,
     togglePlay,
     seekTo,
     setVolume,

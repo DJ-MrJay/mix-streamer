@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 type ShareButtonProps = {
   title: string;
+  mediaType?: "audio" | "video";
 };
 
 type ShareFeedback =
@@ -16,7 +17,7 @@ type ShareFeedback =
     }
   | null;
 
-export default function ShareButton({ title }: ShareButtonProps) {
+export default function ShareButton({ title, mediaType = "audio" }: ShareButtonProps) {
   const timeoutRef = useRef<number | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [feedback, setFeedback] = useState<ShareFeedback>(null);
@@ -65,7 +66,7 @@ export default function ShareButton({ title }: ShareButtonProps) {
         try {
           await navigator.share({
             title,
-            text: `Listen to ${title} by DJ Mr Jay`,
+            text: `${mediaType === "video" ? "Watch" : "Listen to"} ${title} by DJ Mr Jay`,
             url: shareUrl,
           });
           return;

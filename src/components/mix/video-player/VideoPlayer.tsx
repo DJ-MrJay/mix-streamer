@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { LoaderCircle, Play, RotateCcw } from "lucide-react";
+import { LoaderCircle, Pause, Play, RotateCcw } from "lucide-react";
 
 import { usePlayer } from "@/hooks/use-player";
 import {
@@ -18,8 +18,6 @@ import { useHls } from "./useHls";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { useVideoPlayer } from "./useVideoPlayer";
 import type { VideoPlayerProps } from "./types";
-
-const DOUBLE_CLICK_DELAY_MS = 250;
 
 export function VideoPlayer({
   src,
@@ -50,6 +48,7 @@ export function VideoPlayer({
     state,
     setState,
     togglePlay,
+    pauseVideo,
     seekTo,
     setVolume,
     toggleMute,
@@ -96,6 +95,26 @@ export function VideoPlayer({
     videoRef,
   });
   const clickTimerRef = useRef<number | null>(null);
+  const controlsTimerRef = useRef<number | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileControlsVisible, setMobileControlsVisible] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const media = window.matchMedia("(max-width: 640px)");
+    const sync = () => setIsMobile(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (controlsTimerRef.current !== null) {
+        window.clearTimeout(controlsTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const pause = () => videoRef.current?.pause();
@@ -181,11 +200,13 @@ export function VideoPlayer({
         isBuffering: false,
         isPlaying: false,
       }));
-      onError?.(
-        playbackError,
-      );
+      onError?.(playbackError);
     }
   }, [onError, setState, sourceId, togglePlay]);
+
+  const pause = useCallback(() => {
+    pauseVideo();
+  }, [pauseVideo]);
   const retry = useCallback(() => {
     onRetry?.();
     setReady(false);
@@ -209,25 +230,43 @@ export function VideoPlayer({
     toggleFullscreen,
   });
 
+  const scheduleMobileControls = useCallback(() => {
+    if (!isMobile || !state.isPlaying) return;
+    setMobileControlsVisible(true);
+    if (controlsTimerRef.current !== null) {
+      window.clearTimeout(controlsTimerRef.current);
+    }
+    controlsTimerRef.current = window.setTimeout(() => {
+      setMobileControlsVisible(false);
+      controlsTimerRef.current = null;
+    }, 2600);
+  }, [isMobile, state.isPlaying]);
+
   const handleSurfaceClick = useCallback(() => {
-    if (clickTimerRef.current !== null) {
-      window.clearTimeout(clickTimerRef.current);
-      clickTimerRef.current = null;
+    if (isMobile) {
+      scheduleMobileControls();
       return;
     }
-    clickTimerRef.current = window.setTimeout(() => {
-      clickTimerRef.current = null;
-      void play();
-    }, DOUBLE_CLICK_DELAY_MS);
-  }, [play]);
+
+    if (state.isPlaying) {
+      pause();
+      return;
+    }
+
+    void play();
+  }, [isMobile, pause, play, scheduleMobileControls, state.isPlaying]);
 
   const handleSurfaceDoubleClick = useCallback(() => {
     if (clickTimerRef.current !== null) {
       window.clearTimeout(clickTimerRef.current);
       clickTimerRef.current = null;
     }
+    if (isMobile) {
+      toggleFullscreen();
+      return;
+    }
     toggleFullscreen();
-  }, [toggleFullscreen]);
+  }, [isMobile, toggleFullscreen]);
 
   return (
     <div
@@ -269,14 +308,33 @@ export function VideoPlayer({
           </button>
         </div>
       )}
-      {!state.isPlaying && ready && !state.error && (
+      {isMobile && ready && !state.error && (
         <button
           type="button"
-          onClick={play}
-          className="absolute inset-0 z-10 m-auto flex size-16 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition hover:scale-105 hover:bg-blue-500"
-          aria-label="Play video"
+          onClick={(event) => {
+            event.stopPropagation();
+            if (state.isPlaying) {
+              pause();
+              return;
+            }
+            void play();
+          }}
+          className={`absolute inset-0 z-10 m-auto flex size-16 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105 ${
+            state.isPlaying && mobileControlsVisible
+              ? "opacity-100"
+              : !state.isPlaying
+                ? "opacity-100"
+                : "pointer-events-none opacity-0"
+          } ${
+            !state.isPlaying ? "bg-[var(--logo-light-blue)]" : "bg-[var(--logo-light-blue)]"
+          }`}
+          aria-label={state.isPlaying ? "Pause video" : "Play video"}
         >
-          <Play fill="currentColor" size={28} />
+          {state.isPlaying ? (
+            <Pause fill="currentColor" size={28} />
+          ) : (
+            <Play fill="currentColor" size={28} />
+          )}
         </button>
       )}
       {state.isBuffering && (
@@ -293,6 +351,8 @@ export function VideoPlayer({
         currentLevel={currentLevel}
         isFullscreen={isFullscreen}
         isCasting={isCasting}
+        isMobile={isMobile}
+        mobileControlsVisible={mobileControlsVisible}
         containerRef={containerRef}
         onPlay={play}
         onSeek={seekTo}

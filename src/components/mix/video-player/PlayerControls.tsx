@@ -27,6 +27,8 @@ export function PlayerControls({
   currentLevel,
   isFullscreen,
   isCasting,
+  isMobile,
+  mobileControlsVisible,
   containerRef,
   onPlay,
   onSeek,
@@ -43,6 +45,8 @@ export function PlayerControls({
   currentLevel: number;
   isFullscreen: boolean;
   isCasting: boolean;
+  isMobile: boolean;
+  mobileControlsVisible: boolean;
   containerRef: RefObject<HTMLDivElement | null>;
   onPlay: () => void;
   onSeek: (time: number) => void;
@@ -161,67 +165,76 @@ export function PlayerControls({
     <div
       className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-3 pb-3 pt-14 text-white transition-opacity duration-200 sm:px-4 ${visible || !state.isPlaying ? "opacity-100" : "pointer-events-none opacity-0"}`}
     >
-      <div
-        className="group/seek mb-2 h-3 cursor-pointer py-1"
-        onPointerDown={seekFromPointer}
-        onKeyDown={handleSeekKeyDown}
-        role="slider"
-        aria-label="Video progress"
-        aria-valuemin={0}
-        aria-valuemax={state.duration}
-        aria-valuenow={state.currentTime}
-        tabIndex={0}
-        aria-valuetext={`${formatTime(state.currentTime)} of ${formatTime(state.duration)}`}
-      >
-        <div className="relative h-1 rounded-full bg-white/30 group-hover/seek:h-1.5">
-          <div
-            className="absolute inset-y-0 left-0 rounded-full bg-white/35"
-            style={{
-              width: `${state.duration ? (state.buffered / state.duration) * 100 : 0}%`,
-            }}
-          />
-          <div
-            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-blue-500 via-sky-400 to-purple-500 transition group-hover/seek:from-blue-400 group-hover/seek:via-sky-300 group-hover/seek:to-purple-400"
-            style={{
-              width: `${state.duration ? (state.currentTime / state.duration) * 100 : 0}%`,
-            }}
-          />
+      {(!isMobile || mobileControlsVisible || state.isPlaying || !state.isPlaying) && (
+        <div
+          className="group/seek mb-2 h-3 cursor-pointer py-1"
+          onPointerDown={seekFromPointer}
+          onKeyDown={handleSeekKeyDown}
+          role="slider"
+          aria-label="Video progress"
+          aria-valuemin={0}
+          aria-valuemax={state.duration}
+          aria-valuenow={state.currentTime}
+          tabIndex={0}
+          aria-valuetext={`${formatTime(state.currentTime)} of ${formatTime(state.duration)}`}
+        >
+          <div className="relative h-1 rounded-full bg-white/30 group-hover/seek:h-1.5">
+            <div
+              className="absolute inset-y-0 left-0 rounded-full bg-white/35"
+              style={{
+                width: `${state.duration ? (state.buffered / state.duration) * 100 : 0}%`,
+              }}
+            />
+            <div
+              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-blue-500 via-sky-400 to-purple-500 transition group-hover/seek:from-blue-400 group-hover/seek:via-sky-300 group-hover/seek:to-purple-400"
+              style={{
+                width: `${state.duration ? (state.currentTime / state.duration) * 100 : 0}%`,
+              }}
+            />
+            <div className="absolute left-0 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white bg-white shadow-lg" style={{ left: `${state.duration ? (state.currentTime / state.duration) * 100 : 0}%`}} />
+          </div>
         </div>
-      </div>
+      )}
       <div className="flex items-center gap-1 sm:gap-2">
-        <button
-          type="button"
-          onClick={onPlay}
-          className="rounded p-2 hover:bg-white/15 focus-visible:outline-2"
-          aria-label={state.isPlaying ? "Pause" : "Play"}
-          aria-pressed={state.isPlaying}
-        >
-          {state.isPlaying ? <Pause size={20} /> : <Play size={20} />}
-        </button>
-        <button
-          type="button"
-          onClick={onMute}
-          className="rounded p-2 hover:bg-white/15 focus-visible:outline-2"
-          aria-label={state.isMuted ? "Unmute" : "Mute"}
-        >
-          {state.isMuted || state.volume === 0 ? (
-            <VolumeX size={20} />
-          ) : (
-            <Volume2 size={20} />
-          )}
-        </button>
-        <input
-          aria-label="Volume"
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={state.isMuted ? 0 : state.volume}
-          onChange={(event) => onVolume(Number(event.target.value))}
-          className="hidden h-1 w-20 accent-blue-500 sm:block"
-        />
+        {!isMobile && (
+          <button
+            type="button"
+            onClick={onPlay}
+            className="rounded p-2 hover:bg-white/15 focus-visible:outline-2"
+            aria-label={state.isPlaying ? "Pause" : "Play"}
+            aria-pressed={state.isPlaying}
+          >
+            {state.isPlaying ? <Pause size={20} /> : <Play size={20} />}
+          </button>
+        )}
+        {!isMobile && (
+          <>
+            <button
+              type="button"
+              onClick={onMute}
+              className="rounded p-2 hover:bg-white/15 focus-visible:outline-2"
+              aria-label={state.isMuted ? "Unmute" : "Mute"}
+            >
+              {state.isMuted || state.volume === 0 ? (
+                <VolumeX size={20} />
+              ) : (
+                <Volume2 size={20} />
+              )}
+            </button>
+            <input
+              aria-label="Volume"
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={state.isMuted ? 0 : state.volume}
+              onChange={(event) => onVolume(Number(event.target.value))}
+              className="hidden h-1 w-20 accent-blue-500 sm:block"
+            />
+          </>
+        )}
         <span className="ml-1 text-xs tabular-nums text-white/80">
-          {formatTime(state.currentTime)} / {formatTime(state.duration)}
+          {`${formatTime(state.currentTime)} / ${formatTime(state.duration)}`}
         </span>
         <span className="flex-1" />
         <button
