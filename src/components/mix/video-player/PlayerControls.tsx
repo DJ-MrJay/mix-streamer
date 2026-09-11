@@ -62,6 +62,7 @@ export function PlayerControls({
   const [menu, setMenu] = useState<"settings" | "speed" | "quality" | null>(
     null,
   );
+  const [isDraggingSeek, setIsDraggingSeek] = useState(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isPlayingRef = useRef(state.isPlaying);
   const menuStateRef = useRef(menu);
@@ -73,6 +74,11 @@ export function PlayerControls({
     isPlayingRef.current = state.isPlaying;
     menuStateRef.current = menu;
   }, [state.isPlaying, menu]);
+
+  const controlsShouldDisplay =
+    !state.isPlaying ||
+    (isMobile && mobileControlsVisible) ||
+    (!isMobile && visible);
 
   // Pointer activity anywhere on the player reveals the controls (YouTube-style).
   useEffect(() => {
@@ -144,6 +150,25 @@ export function PlayerControls({
     onSeek(ratio * state.duration);
   };
 
+  const handleSeekPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsDraggingSeek(true);
+    seekFromPointer(event);
+  };
+
+  const handleSeekPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingSeek) return;
+    seekFromPointer(event);
+  };
+
+  const handleSeekPointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setIsDraggingSeek(false);
+  };
+
   const handleSeekKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!state.duration) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
@@ -163,12 +188,15 @@ export function PlayerControls({
 
   return (
     <div
-      className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-3 pb-3 pt-14 text-white transition-opacity duration-200 sm:px-4 ${visible || !state.isPlaying ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-3 pb-3 pt-14 text-white transition-opacity duration-200 sm:px-4 ${controlsShouldDisplay ? "opacity-100" : "pointer-events-none opacity-0"}`}
     >
       {(!isMobile || mobileControlsVisible || state.isPlaying || !state.isPlaying) && (
         <div
           className="group/seek mb-2 h-3 cursor-pointer py-1"
-          onPointerDown={seekFromPointer}
+          onPointerDown={handleSeekPointerDown}
+          onPointerMove={handleSeekPointerMove}
+          onPointerUp={handleSeekPointerEnd}
+          onPointerCancel={handleSeekPointerEnd}
           onKeyDown={handleSeekKeyDown}
           role="slider"
           aria-label="Video progress"

@@ -142,3 +142,56 @@
     @apply font-heading;
   }
 }
+
+@layer components {
+  .home-hero {
+    min-height: calc(100vh - 68px);
+    background-image: url("/djmrjay-hero.jpg");
+    background-size: cover;
+    background-position: top center;
+    background-repeat: no-repeat;
+    background-attachment: scroll;
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    touch-action: manipulation;
+  }
+
+  .home-hero-inner {
+    min-height: calc(100vh - 68px);
+  }
+}
+
+@media (min-width: 640px) {
+  .home-hero,
+  .home-hero-inner {
+    min-height: calc(100vh - 80px);
+  }
+}
+
+@supports (height: 100svh) {
+  .home-hero,
+  .home-hero-inner {
+    min-height: calc(100svh - 68px);
+  }
+
+  @media (min-width: 640px) {
+    .home-hero,
+    .home-hero-inner {
+      min-height: calc(100svh - 80px);
+    }
+  }
+}
+
+@supports (height: 100dvh) {
+  .home-hero,
+  .home-hero-inner {
+    min-height: calc(100dvh - 68px);
+  }
+
+  @media (min-width: 640px) {
+    .home-hero,
+    .home-hero-inner {
+      min-height: calc(100dvh - 80px);
+    }
+  }
+}

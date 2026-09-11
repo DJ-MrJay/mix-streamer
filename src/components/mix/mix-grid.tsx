@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Music, SearchX, TvMinimalPlay } from "lucide-react";
-import { useDeferredValue, useSyncExternalStore } from "react";
+import { useDeferredValue } from "react";
 
 import MixCard from "@/components/mix/mix-card";
 import MixCardPlaceholder from "@/components/mix/mix-card-placeholder";
@@ -47,42 +47,11 @@ const getSearchableText = (
     .toLowerCase();
 };
 
-const subscribeToBrowserCapability = () => () => {};
-
-const isMobile = () =>
-  /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-    navigator.userAgent,
-  );
-
-const isWebKit = () =>
-  /AppleWebKit/i.test(navigator.userAgent) &&
-  !/Chrome|Edg|Firefox|OPR/i.test(navigator.userAgent);
-
-const shouldUseFixedBackground = () => {
-  if (typeof navigator === "undefined") {
-    return false;
-  }
-
-  return !isMobile() && !isWebKit();
-};
-
-const getServerFixedBackgroundSnapshot = () => false;
-
 const HomeHero = () => {
-  const shouldEnableFixed = useSyncExternalStore(
-    subscribeToBrowserCapability,
-    shouldUseFixedBackground,
-    getServerFixedBackgroundSnapshot,
-  );
-
   return (
-    <section
-      className={`relative min-h-[calc(100dvh-68px)] overflow-hidden bg-background bg-[image:url('/djmrjay-hero.jpg')] bg-cover bg-top sm:min-h-[calc(100dvh-80px)] ${
-        shouldEnableFixed ? "bg-fixed" : ""
-      }`}
-    >
+    <section className="home-hero relative overflow-hidden bg-background">
       <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-transparent" />
-      <div className="relative mx-auto flex min-h-[calc(100dvh-68px)] max-w-6xl items-end px-4 pt-8 pb-10 sm:min-h-[calc(100dvh-80px)] md:pb-12">
+      <div className="home-hero-inner relative mx-auto flex max-w-6xl items-end px-4 pt-8 pb-10 md:pb-12">
         <div>
           <p className="mb-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
             The Incredible

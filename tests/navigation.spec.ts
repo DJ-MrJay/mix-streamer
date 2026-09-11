@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+import {
+  lockVideoOrientation,
+  unlockVideoOrientation,
+} from '../src/components/mix/video-player/useFullscreen';
+
 test.describe('Homepage and navigation', () => {
   test('homepage loads', async ({ page }) => {
     await page.goto('http://localhost:3000');
@@ -33,5 +38,16 @@ test.describe('Homepage and navigation', () => {
     } else {
       await expect(heroSection).not.toHaveClass(/bg-fixed/);
     }
+  });
+  test('video fullscreen orientation helpers lock and unlock Android-friendly orientation state', async () => {
+    const fakeScreen = {
+      orientation: {
+        lock: async (value: string) => value,
+        unlock: () => true,
+      },
+    } as unknown as Screen;
+
+    await expect(lockVideoOrientation(fakeScreen, 'landscape')).resolves.toBe(true);
+    await expect(unlockVideoOrientation(fakeScreen)).resolves.toBe(true);
   });
 });

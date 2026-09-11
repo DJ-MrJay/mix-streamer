@@ -76,6 +76,7 @@
 - **Global search** — Search by title, artist, genre, description, and tracklist
 - **Persistent player** — One audio instance, mobile-friendly gesture-based playback
 - **Mix detail pages** — Tracklists, cover art, share actions, and audio/video version toggles
+- **Cross-browser fullscreen & orientation handling** — Video fullscreen requests use optional browser APIs with safe fallback behavior, and the mobile play control remains accessible across platforms
 - **Admin ingestion** — Import new mixes from Google Drive and backfill metadata from file tags
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

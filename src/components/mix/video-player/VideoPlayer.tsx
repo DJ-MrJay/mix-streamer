@@ -319,7 +319,7 @@ export function VideoPlayer({
             }
             void play();
           }}
-          className={`absolute inset-0 z-10 m-auto flex size-16 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105 ${
+          className={`absolute inset-0 z-40 m-auto flex size-16 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105 ${
             state.isPlaying && mobileControlsVisible
               ? "opacity-100"
               : !state.isPlaying
