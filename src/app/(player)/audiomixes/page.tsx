@@ -14,7 +14,7 @@ export default async function AudioMixesPage() {
   return (
     <MixCollectionPage
       title="Audio mixes"
-      description="Browse every published audio mix in the DJ Mr. Jay archive."
+      description="Browse every published audio mix in the DJ Mr. Jay mix crate."
       mixes={mixes}
       mediaType="audio"
     />

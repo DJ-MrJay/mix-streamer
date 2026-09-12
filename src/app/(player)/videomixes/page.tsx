@@ -14,7 +14,7 @@ export default async function VideoMixesPage() {
   return (
     <MixCollectionPage
       title="Video mixes"
-      description="Watch every published video mix in the DJ Mr. Jay archive."
+      description="Browse every published video mix in the DJ Mr. Jay mix crate."
       mixes={mixes}
       mediaType="video"
       gridClassName="grid-cols-1 md:grid-cols-2 xl:grid-cols-4"

@@ -120,9 +120,9 @@ export default function MixCard({
     return (
       <div
         onClick={handleCardClick}
-        className={`group relative flex w-full cursor-pointer items-center gap-4 rounded-sm transition-all duration-300 ${
-          disableHoverRing ? "" : "sm:hover:ring-6 sm:hover:ring-muted"
-        } ${isCurrentTrack ? "ring-2 ring-primary/45" : ""}`}
+        className={`group mix-list-hover-halo relative flex w-full cursor-pointer items-center gap-4 rounded-sm transition-all duration-300 ${
+          isCurrentTrack ? "ring-2 ring-primary/45" : ""
+        }`}
       >
         <div
           className={`relative overflow-hidden rounded-sm bg-card text-card-foreground ${
