@@ -19,7 +19,7 @@ import {
 import { toAbsoluteUrl } from "@/lib/site-url";
 import { getTracklistForMix } from "@/lib/tracklists";
 import type { MixMediaType } from "@/types/mix";
-import { Download } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 
 const defaultShareImage = toAbsoluteUrl("/android-chrome-512x512.png");
 
@@ -303,36 +303,39 @@ export default async function MixDetailPage({
             <div className="border-t border-border/60" />
 
             <section className="p-0">
-              <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold text-foreground">
-                    Tracklist
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground outline-none transition hover:text-primary">
+                  <ChevronDown className="size-4 transition duration-200 group-open:rotate-180" />
+                  <span className="text-lg font-semibold">View tracklist</span>
+                  <span className="text-muted-foreground">
                     {tracklist.length
-                      ? `${tracklist.length} tracks in this mix`
-                      : "Tracklist will be added soon"}
-                  </p>
-                </div>
-              </div>
+                      ? `(${tracklist.length} tracks)`
+                      : "(coming soon)"}
+                  </span>
+                </summary>
 
-              {tracklist.length ? (
-                <ol className="columns-1 gap-10 space-y-2 md:columns-2">
-                  {tracklist.map((track, index) => (
-                    <li
-                      key={`${track}-${index}`}
-                      className="flex break-inside-avoid rounded-md px-2 py-1 text-sm text-muted-foreground transition hover:bg-background/60 hover:text-foreground"
-                    >
-                      <span className="w-7 text-left text-muted-foreground/70">
-                        {index + 1}.
-                      </span>
-                      <span className="min-w-0 flex-1">{track}</span>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <div className="p-4 text-sm text-muted-foreground"></div>
-              )}
+                <div className="mt-4">
+                  {tracklist.length ? (
+                    <ol className="columns-1 gap-10 space-y-2 md:columns-2">
+                      {tracklist.map((track, index) => (
+                        <li
+                          key={`${track}-${index}`}
+                          className="flex break-inside-avoid rounded-md px-2 py-1 text-sm text-muted-foreground transition hover:bg-background/60 hover:text-foreground"
+                        >
+                          <span className="w-7 text-left text-muted-foreground/70">
+                            {index + 1}.
+                          </span>
+                          <span className="min-w-0 flex-1">{track}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <div className="p-4 text-sm text-muted-foreground">
+                      Tracklist will be added soon
+                    </div>
+                  )}
+                </div>
+              </details>
             </section>
           </div>
 
