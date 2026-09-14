@@ -4,7 +4,10 @@ import { getDisplayTrackInfo } from '@/lib/mix-display'
 import { getMixMediaType } from '@/lib/mix-routes'
 import type { MixMediaType, MixRecord } from '@/types/mix'
 
-import { sortMixesByRecency } from './mix-sort'
+import {
+  sortMixesByRecency,
+  sortMixesForSimilarRecommendation,
+} from './mix-sort'
 import { getSupabase } from './supabase'
 
 type MixDescriptionSource = Pick<
@@ -93,6 +96,50 @@ export const getMixesByMediaType = cache(async (mediaType: MixMediaType) =>
 export const getAudioMixes = cache(() => getMixesByMediaType('audio'))
 
 export const getVideoMixes = cache(() => getMixesByMediaType('video'))
+
+const getNormalizedGenres = (genres: string[] | null | undefined) =>
+  (genres ?? [])
+    .map((genre) => genre.trim().toLowerCase())
+    .filter(Boolean)
+
+const getGenreIntersection = (
+  leftGenres: string[] | null | undefined,
+  rightGenres: string[] | null | undefined,
+) => {
+  const leftSet = new Set(getNormalizedGenres(leftGenres))
+  const rightSet = new Set(getNormalizedGenres(rightGenres))
+
+  return getNormalizedGenres(leftGenres).filter((genre) => rightSet.has(genre))
+}
+
+export const getSimilarMixes = cache(
+  async (mix: MixRecord, mediaType: MixMediaType) => {
+    const sameMediaMixes = await getMixesByMediaType(mediaType)
+    const currentGenres = getNormalizedGenres(mix.genre)
+
+    const genreMatches = sameMediaMixes.filter(
+      (candidateMix) =>
+        candidateMix.id !== mix.id &&
+        getGenreIntersection(candidateMix.genre, currentGenres).length > 0,
+    )
+
+    const rankedGenreMatches = sortMixesForSimilarRecommendation(genreMatches)
+
+    if (rankedGenreMatches.length >= 4) {
+      return rankedGenreMatches.slice(0, 4)
+    }
+
+    const remainingMixes = sameMediaMixes.filter(
+      (candidateMix) =>
+        candidateMix.id !== mix.id &&
+        !genreMatches.some((genreMatch) => genreMatch.id === candidateMix.id),
+    )
+
+    const rankedRemaining = sortMixesForSimilarRecommendation(remainingMixes)
+
+    return [...rankedGenreMatches, ...rankedRemaining].slice(0, 4)
+  }
+)
 
 export const getSharedMixDescription = cache(
   async (mix: MixDescriptionSource) => {

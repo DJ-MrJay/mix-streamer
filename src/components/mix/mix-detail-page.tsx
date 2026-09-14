@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import BackButton from "@/components/navigation/back-button";
 import ScrollToTop from "@/components/navigation/scroll-to-top";
+import MixCard from "@/components/mix/mix-card";
 import PlayButton from "@/components/mix/play-button";
 import ShareButton from "@/components/mix/share-button";
 import MixVersionToggle from "@/components/mix/mix-version-toggle";
@@ -12,6 +13,7 @@ import { getMixHref } from "@/lib/mix-routes";
 import {
   getMixBySlugAndMediaType,
   getMixesBySlug,
+  getSimilarMixes,
   getSharedMixDescription,
 } from "@/lib/mixes";
 import { toAbsoluteUrl } from "@/lib/site-url";
@@ -121,9 +123,10 @@ export default async function MixDetailPage({
   }
 
   const trackInfo = getDisplayTrackInfo(mix);
-  const [tracklist, aboutDescription] = await Promise.all([
+  const [tracklist, aboutDescription, similarMixes] = await Promise.all([
     getTracklistForMix(mix),
     getSharedMixDescription(mix),
+    getSimilarMixes(mix, mediaType),
   ]);
   const isVideo = mediaType === "video";
   const audioVersion =
@@ -283,48 +286,96 @@ export default async function MixDetailPage({
         </div>
       </div>
 
-      <div className="mx-auto mt-6 flex max-w-6xl flex-col gap-6 px-4">
-        {aboutDescription && (
-          <section className="rounded-lg border border-border bg-card/80 p-5 shadow-lg backdrop-blur-sm">
-            <h2 className="mb-2 text-lg font-semibold text-foreground">
-              About this mix
-            </h2>
-            <p className="leading-relaxed text-muted-foreground">
-              {aboutDescription}
-            </p>
-          </section>
-        )}
+      <div className="mx-auto mt-6 max-w-6xl px-4">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(300px,360px)]">
+          <div className="flex flex-col gap-6">
+            {aboutDescription && (
+              <section className="p-0">
+                <h2 className="mb-2 text-lg font-semibold text-foreground">
+                  About this mix
+                </h2>
+                <p className="leading-relaxed text-muted-foreground">
+                  {aboutDescription}
+                </p>
+              </section>
+            )}
 
-        <section className="rounded-lg border border-border bg-card/80 p-5 shadow-lg backdrop-blur-sm">
-          <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">
-                Tracklist
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {tracklist.length
-                  ? `${tracklist.length} tracks in this mix`
-                  : "Tracklist will be added soon"}
-              </p>
-            </div>
+            <div className="border-t border-border/60" />
+
+            <section className="p-0">
+              <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-foreground">
+                    Tracklist
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {tracklist.length
+                      ? `${tracklist.length} tracks in this mix`
+                      : "Tracklist will be added soon"}
+                  </p>
+                </div>
+              </div>
+
+              {tracklist.length ? (
+                <ol className="columns-1 gap-10 space-y-2 md:columns-2">
+                  {tracklist.map((track, index) => (
+                    <li
+                      key={`${track}-${index}`}
+                      className="flex break-inside-avoid rounded-md px-2 py-1 text-sm text-muted-foreground transition hover:bg-background/60 hover:text-foreground"
+                    >
+                      <span className="w-7 text-left text-muted-foreground/70">
+                        {index + 1}.
+                      </span>
+                      <span className="min-w-0 flex-1">{track}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="p-4 text-sm text-muted-foreground"></div>
+              )}
+            </section>
           </div>
 
-          {tracklist.length ? (
-            <ol className="columns-1 gap-10 space-y-2 md:columns-2">
-              {tracklist.map((track, index) => (
-                <li
-                  key={`${track}-${index}`}
-                  className="flex break-inside-avoid rounded-md px-2 py-1 text-sm text-muted-foreground transition hover:bg-background/60 hover:text-foreground"
-                >
-                  <span className="w-7 text-left text-muted-foreground/70">
-                    {index + 1}.
-                  </span>
-                  <span className="min-w-0 flex-1">{track}</span>
-                </li>
+          <aside className="hidden lg:block">
+            <section className="p-0">
+              <h2 className="mb-4 text-lg font-semibold text-foreground">
+                {isVideo ? "Similar video mixes" : "Similar audio mixes"}
+              </h2>
+              <div className="space-y-3">
+                {similarMixes.length ? (
+                  similarMixes.map((similarMix) => (
+                    <MixCard
+                      key={similarMix.id}
+                      mix={similarMix}
+                      compact
+                      smallCover
+                    />
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No similar mixes found.
+                  </p>
+                )}
+              </div>
+            </section>
+          </aside>
+        </div>
+
+        <section className="mt-6 p-0 lg:hidden">
+          <div className="border-t border-border/60" />
+          <h2 className="mb-4 mt-6 text-lg font-semibold text-foreground">
+            {isVideo ? "Similar video mixes" : "Similar audio mixes"}
+          </h2>
+          {similarMixes.length ? (
+            <div className="grid grid-cols-2 gap-3">
+              {similarMixes.map((similarMix) => (
+                <MixCard key={similarMix.id} mix={similarMix} />
               ))}
-            </ol>
+            </div>
           ) : (
-            <div className="rounded-lg border border-dashed border-border bg-background/40 p-4 text-sm text-muted-foreground"></div>
+            <p className="text-sm text-muted-foreground">
+              No similar mixes found.
+            </p>
           )}
         </section>
       </div>

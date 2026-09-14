@@ -100,6 +100,29 @@ export const sortMixesByGenre = <T extends MixArchiveComparable>(mixes: T[]) =>
     return compareMixTitles(leftMix, rightMix)
   })
 
+export const sortMixesForSimilarRecommendation = <
+  T extends MixArchiveComparable,
+>(mixes: T[]) =>
+  [...mixes].sort((leftMix, rightMix) => {
+    const titleComparison = compareMixTitles(leftMix, rightMix)
+
+    if (titleComparison !== 0) {
+      return titleComparison
+    }
+
+    const genreComparison = getGenreSortValue(leftMix).localeCompare(
+      getGenreSortValue(rightMix),
+      undefined,
+      { sensitivity: 'base' }
+    )
+
+    if (genreComparison !== 0) {
+      return genreComparison
+    }
+
+    return 0
+  })
+
 export const sortMixesForArchive = <T extends MixArchiveComparable>(
   mixes: T[],
   sortKey: MixArchiveSortKey
