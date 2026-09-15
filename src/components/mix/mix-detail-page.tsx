@@ -8,6 +8,12 @@ import ShareButton from "@/components/mix/share-button";
 import MixVersionToggle from "@/components/mix/mix-version-toggle";
 import VideoPlayer from "@/components/mix/video-player";
 import AppImage from "@/components/ui/app-image";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixHref } from "@/lib/mix-routes";
 import {
@@ -19,7 +25,7 @@ import {
 import { toAbsoluteUrl } from "@/lib/site-url";
 import { getTracklistForMix } from "@/lib/tracklists";
 import type { MixMediaType } from "@/types/mix";
-import { ChevronDown, Download } from "lucide-react";
+import { Download, ListOrdered } from "lucide-react";
 
 const defaultShareImage = toAbsoluteUrl("/android-chrome-512x512.png");
 
@@ -287,7 +293,7 @@ export default async function MixDetailPage({
       </div>
 
       <div className="mx-auto mt-6 max-w-6xl px-4">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(300px,360px)]">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(300px,360px)]">
           <div className="flex flex-col gap-6">
             {aboutDescription && (
               <section className="p-0">
@@ -303,39 +309,42 @@ export default async function MixDetailPage({
             <div className="border-t border-border/60" />
 
             <section className="p-0">
-              <details className="group">
-                <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground outline-none transition hover:text-primary">
-                  <ChevronDown className="size-4 transition duration-200 group-open:rotate-180" />
-                  <span className="text-lg font-semibold">View tracklist</span>
-                  <span className="text-muted-foreground">
-                    {tracklist.length
-                      ? `(${tracklist.length} tracks)`
-                      : "(coming soon)"}
-                  </span>
-                </summary>
+              <Accordion type="single" collapsible className="w-full">
+                <AccordionItem value="tracklist" className="border-0 p-0">
+                  <AccordionTrigger className="flex items-center justify-start gap-2 border-0 p-0 text-left hover:no-underline">
+                    <span className="text-lg font-semibold text-foreground leading-none">
+                      View tracklist
+                    </span>
+                    <span className="text-base text-muted-foreground leading-none">
+                      {tracklist.length
+                        ? `(${tracklist.length} tracks)`
+                        : "(coming soon)"}
+                    </span>
+                  </AccordionTrigger>
 
-                <div className="mt-4">
-                  {tracklist.length ? (
-                    <ol className="columns-1 gap-10 space-y-2 md:columns-2">
-                      {tracklist.map((track, index) => (
-                        <li
-                          key={`${track}-${index}`}
-                          className="flex break-inside-avoid rounded-md px-2 py-1 text-sm text-muted-foreground transition hover:bg-background/60 hover:text-foreground"
-                        >
-                          <span className="w-7 text-left text-muted-foreground/70">
-                            {index + 1}.
-                          </span>
-                          <span className="min-w-0 flex-1">{track}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <div className="p-4 text-sm text-muted-foreground">
-                      Tracklist will be added soon
-                    </div>
-                  )}
-                </div>
-              </details>
+                  <AccordionContent className="pt-4">
+                    {tracklist.length ? (
+                      <ol className="columns-1 gap-10 space-y-2 md:columns-2">
+                        {tracklist.map((track, index) => (
+                          <li
+                            key={`${track}-${index}`}
+                            className="flex break-inside-avoid rounded-md px-2 py-1 text-sm text-muted-foreground transition hover:bg-background/60 hover:text-foreground"
+                          >
+                            <span className="w-7 text-left text-muted-foreground/70">
+                              {index + 1}.
+                            </span>
+                            <span className="min-w-0 flex-1">{track}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <div className="p-4 text-sm text-muted-foreground">
+                        Tracklist will be added soon
+                      </div>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
             </section>
           </div>
 

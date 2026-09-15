@@ -1,5 +1,6 @@
 "use client";
 
+import Fuse from "fuse.js";
 import Link from "next/link";
 import { ArrowRight, Music, SearchX, TvMinimalPlay } from "lucide-react";
 import { useDeferredValue } from "react";
@@ -92,11 +93,32 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
   const isSearchResultsView = Boolean(normalizedQuery);
   const isSearchView = isSearchActive || isSearchResultsView;
 
+  const searchableMixes = mixes.map((mix) => ({
+    item: mix,
+    searchableText: getSearchableText(mix, tracklistsBySlug),
+  }));
+
+  const fuse = new Fuse(searchableMixes, {
+    keys: [
+      { name: "item.title", weight: 1.4 },
+      { name: "item.artist", weight: 1.2 },
+      { name: "item.album", weight: 1.1 },
+      { name: "item.genre", weight: 1.1 },
+      { name: "item.description", weight: 0.8 },
+      { name: "searchableText", weight: 1.2 },
+    ],
+    includeScore: true,
+    includeMatches: false,
+    ignoreLocation: true,
+    threshold: 0.38,
+    minMatchCharLength: 2,
+    shouldSort: true,
+  });
+
   const filteredMixes = normalizedQuery
-    ? mixes.filter((mix) =>
-        getSearchableText(mix, tracklistsBySlug).includes(normalizedQuery),
-      )
+    ? fuse.search(normalizedQuery).map((result) => result.item.item)
     : mixes;
+
   const resultCountLabel = `${filteredMixes.length} mix${
     filteredMixes.length === 1 ? "" : "es"
   } found that match`;
