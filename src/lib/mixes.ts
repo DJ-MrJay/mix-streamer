@@ -97,47 +97,14 @@ export const getAudioMixes = cache(() => getMixesByMediaType('audio'))
 
 export const getVideoMixes = cache(() => getMixesByMediaType('video'))
 
-const getNormalizedGenres = (genres: string[] | null | undefined) =>
-  (genres ?? [])
-    .map((genre) => genre.trim().toLowerCase())
-    .filter(Boolean)
-
-const getGenreIntersection = (
-  leftGenres: string[] | null | undefined,
-  rightGenres: string[] | null | undefined,
-) => {
-  const leftSet = new Set(getNormalizedGenres(leftGenres))
-  const rightSet = new Set(getNormalizedGenres(rightGenres))
-
-  return getNormalizedGenres(leftGenres).filter((genre) => rightSet.has(genre))
-}
-
 export const getSimilarMixes = cache(
   async (mix: MixRecord, mediaType: MixMediaType) => {
     const sameMediaMixes = await getMixesByMediaType(mediaType)
-    const currentGenres = getNormalizedGenres(mix.genre)
-
-    const genreMatches = sameMediaMixes.filter(
-      (candidateMix) =>
-        candidateMix.id !== mix.id &&
-        getGenreIntersection(candidateMix.genre, currentGenres).length > 0,
+    const candidates = sameMediaMixes.filter(
+      (candidateMix) => candidateMix.id !== mix.id
     )
 
-    const rankedGenreMatches = sortMixesForSimilarRecommendation(genreMatches)
-
-    if (rankedGenreMatches.length >= 4) {
-      return rankedGenreMatches.slice(0, 4)
-    }
-
-    const remainingMixes = sameMediaMixes.filter(
-      (candidateMix) =>
-        candidateMix.id !== mix.id &&
-        !genreMatches.some((genreMatch) => genreMatch.id === candidateMix.id),
-    )
-
-    const rankedRemaining = sortMixesForSimilarRecommendation(remainingMixes)
-
-    return [...rankedGenreMatches, ...rankedRemaining].slice(0, 4)
+    return sortMixesForSimilarRecommendation(candidates, mix).slice(0, 4)
   }
 )
 

@@ -22,6 +22,46 @@ const getTimestamp = (value: string | null) => {
 const getTitleSortValue = (mix: MixTitleComparable) =>
   getDisplayTrackInfo(mix).title.toLowerCase()
 
+const GENERIC_TITLE_WORDS = new Set(['a', 'an', 'and', 'of', 'the'])
+const MEANINGFUL_DECADE_WORDS = new Set(['80s', '90s', '2000s'])
+
+const getTitleWords = (mix: MixTitleComparable) =>
+  new Set(
+    getTitleSortValue(mix)
+      .replace(/[^a-z0-9]+/g, ' ')
+      .split(' ')
+      .filter(
+        (word) =>
+          (word.length > 1 || MEANINGFUL_DECADE_WORDS.has(word)) &&
+          !GENERIC_TITLE_WORDS.has(word) &&
+          !/^(19|20)\d{2}$/.test(word)
+      )
+  )
+
+const getSharedTitleWordCount = (
+  leftMix: MixTitleComparable,
+  rightMix: MixTitleComparable
+) => {
+  const rightTitleWords = getTitleWords(rightMix)
+
+  return [...getTitleWords(leftMix)].filter((word) =>
+    rightTitleWords.has(word)
+  ).length
+}
+
+const getSharedGenreCount = (
+  leftMix: Pick<MixRecord, 'genre'>,
+  rightMix: Pick<MixRecord, 'genre'>
+) => {
+  const rightGenres = new Set(
+    (rightMix.genre ?? []).map((genre) => genre.trim().toLowerCase())
+  )
+
+  return (leftMix.genre ?? []).filter((genre) =>
+    rightGenres.has(genre.trim().toLowerCase())
+  ).length
+}
+
 const compareMixTitles = (
   leftMix: MixTitleComparable,
   rightMix: MixTitleComparable
@@ -102,25 +142,25 @@ export const sortMixesByGenre = <T extends MixArchiveComparable>(mixes: T[]) =>
 
 export const sortMixesForSimilarRecommendation = <
   T extends MixArchiveComparable,
->(mixes: T[]) =>
+>(mixes: T[], referenceMix: MixArchiveComparable) =>
   [...mixes].sort((leftMix, rightMix) => {
-    const titleComparison = compareMixTitles(leftMix, rightMix)
+    const titleWordDifference =
+      getSharedTitleWordCount(rightMix, referenceMix) -
+      getSharedTitleWordCount(leftMix, referenceMix)
 
-    if (titleComparison !== 0) {
-      return titleComparison
+    if (titleWordDifference !== 0) {
+      return titleWordDifference
     }
 
-    const genreComparison = getGenreSortValue(leftMix).localeCompare(
-      getGenreSortValue(rightMix),
-      undefined,
-      { sensitivity: 'base' }
-    )
+    const genreDifference =
+      getSharedGenreCount(rightMix, referenceMix) -
+      getSharedGenreCount(leftMix, referenceMix)
 
-    if (genreComparison !== 0) {
-      return genreComparison
+    if (genreDifference !== 0) {
+      return genreDifference
     }
 
-    return 0
+    return compareMixTitles(leftMix, rightMix)
   })
 
 export const sortMixesForArchive = <T extends MixArchiveComparable>(
