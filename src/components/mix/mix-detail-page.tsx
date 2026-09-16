@@ -96,9 +96,12 @@ export async function generateMixDetailMetadata({
       description,
       type: "website",
       url: absolutePageUrl,
+      siteName: "DJ Mr. Jay Mixtapes",
       images: [
         {
           url: absoluteImageUrl,
+          width: 1200,
+          height: 1200,
           alt: trackInfo.title,
         },
       ],
@@ -328,7 +331,7 @@ export default async function MixDetailPage({
                         {tracklist.map((track, index) => (
                           <li
                             key={`${track}-${index}`}
-                            className="flex break-inside-avoid rounded-md px-2 py-1 text-sm text-muted-foreground transition hover:bg-background/60 hover:text-foreground"
+                            className="flex break-inside-avoid rounded-md px-2 py-1 text-sm text-muted-foreground transition hover:bg-foreground/10 hover:text-foreground"
                           >
                             <span className="w-7 text-left text-muted-foreground/70">
                               {index + 1}.
@@ -378,17 +381,22 @@ export default async function MixDetailPage({
           <h2 className="mb-4 mt-6 text-lg font-semibold text-foreground">
             {isVideo ? "Similar video mixes" : "Similar audio mixes"}
           </h2>
-          {similarMixes.length ? (
-            <div className="grid grid-cols-2 gap-3">
-              {similarMixes.map((similarMix) => (
-                <MixCard key={similarMix.id} mix={similarMix} />
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No similar mixes found.
-            </p>
-          )}
+          <div className="space-y-3">
+            {similarMixes.length ? (
+              similarMixes.map((similarMix) => (
+                <MixCard
+                  key={similarMix.id}
+                  mix={similarMix}
+                  compact
+                  smallCover
+                />
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No similar mixes found.
+              </p>
+            )}
+          </div>
         </section>
       </div>
     </div>

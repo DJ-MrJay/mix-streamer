@@ -121,13 +121,13 @@ export default function MixCard({
       <div
         onClick={handleCardClick}
         className={`group mix-list-hover-halo relative flex w-full cursor-pointer items-center gap-4 rounded-sm transition-all duration-300 ${
-          isCurrentTrack ? "ring-2 ring-primary/45" : ""
+          isCurrentTrack ? "mix-halo-current" : ""
         }`}
       >
         <div
-          className={`relative overflow-hidden rounded-sm bg-card text-card-foreground ${
-            isCurrentTrack ? "border border-primary/40" : ""
-          } flex-shrink-0 ${smallCover ? "w-14 md:w-20" : "w-28 md:w-36"}`}
+          className={`relative overflow-hidden rounded-sm bg-card text-card-foreground flex-shrink-0 ${
+            smallCover ? "w-14 md:w-20" : "w-28 md:w-36"
+          }`}
         >
           <div
             className={
@@ -212,20 +212,16 @@ export default function MixCard({
     );
   }
 
-  const artworkWrapperClass = `relative shrink-0 overflow-hidden bg-muted ${isVideo ? "aspect-video" : "aspect-square"} ${smallCover ? "w-1/2 mx-auto" : "w-full"}`;
+  const artworkWrapperClass = `relative shrink-0 overflow-hidden  ${isVideo ? "aspect-video" : "aspect-square"} ${smallCover ? "w-1/2 mx-auto" : "w-full"}`;
 
   return (
     <div
       onClick={handleCardClick}
       className={`group relative flex h-full cursor-pointer flex-col rounded-sm transition-all duration-300 ${
-        disableHoverRing ? "" : "sm:hover:ring-6 sm:hover:ring-muted"
-      }`}
+        !disableHoverRing || isCurrentTrack ? "mix-card-hover-halo" : ""
+      } ${isCurrentTrack ? "mix-halo-current" : ""}`}
     >
-      <div
-        className={`flex h-full w-full flex-col overflow-hidden rounded-sm border-2 bg-card text-card-foreground ${
-          isCurrentTrack ? "border-primary/45" : "border-hidden"
-        }`}
-      >
+      <div className="flex h-full w-full flex-col overflow-hidden text-card-foreground">
         {/* Album Art */}
         <div className={artworkWrapperClass}>
           {mix.cover_image_url && !imageError ? (
@@ -234,7 +230,7 @@ export default function MixCard({
               alt={mix.title}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 25vw"
-              className="object-cover"
+              className="object-cover rounded-sm"
               onError={() => setImageError(true)}
             />
           ) : (
@@ -311,7 +307,7 @@ export default function MixCard({
         </div>
 
         {/* Info */}
-        <div className="p-3 md:p-4">
+        <div className="py-3 md:py-4">
           <h3 className="mb-1 text-base font-semibold text-foreground">
             {detailHref ? (
               <Link

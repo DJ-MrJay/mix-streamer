@@ -125,7 +125,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
   const homeSections = getHomeMixSections(mixes);
 
   const renderMixGrid = (items: MixRecord[]) => (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
       {items.map((mix) => (
         <MixCard key={mix.id} mix={mix} showMediaBadge />
       ))}
@@ -148,7 +148,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
       <div
         className={
           options?.className ??
-          "grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4"
+          "grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4"
         }
       >
         {items.map((mix) => (
@@ -207,7 +207,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
           ))}
         </div>
         {renderBalancedHomeGrid(items, {
-          className: "hidden sm:grid sm:grid-cols-3 sm:gap-4 xl:grid-cols-4",
+          className: "hidden sm:grid sm:grid-cols-3 sm:gap-5 xl:grid-cols-4",
         })}
       </>
     );
@@ -298,11 +298,6 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
             <h2 className="text-lg font-semibold text-foreground">
               No mixes found
             </h2>
-            {/* <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Try a different title, artist, track name, genre, or keyword from
-              the mix description. Notify DJ Mr Jay immediately if nothing
-              works.
-            </p> */}
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
               Try a different title, artist, track name, genre, or keyword from
               the mix description.{" "}
