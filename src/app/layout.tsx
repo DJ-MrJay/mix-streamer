@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { helveticaNowDisplay } from "@/app/fonts";
 import { getSiteUrl, toAbsoluteUrl } from "@/lib/site-url";
 import { getThemeScript } from "@/lib/theme";
@@ -52,7 +53,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
-        <script dangerouslySetInnerHTML={{ __html: getThemeScript() }} />
+        <Script
+          id="theme-script"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: getThemeScript() }}
+        />
         {children}
       </body>
     </html>

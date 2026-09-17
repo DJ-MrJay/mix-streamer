@@ -52,7 +52,7 @@ const HomeHero = () => {
   return (
     <section className="home-hero relative overflow-hidden bg-background">
       <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-transparent" />
-      <div className="home-hero-inner relative mx-auto flex max-w-6xl items-end px-4 pt-8 pb-10 md:pb-12">
+      <div className="home-hero-inner relative mx-auto flex max-w-7xl items-end px-4 pt-8 pb-10 md:pb-12">
         <div>
           <p className="mb-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
             The Incredible
@@ -217,7 +217,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
     <>
       {isSearchView ? null : <HomeHero />}
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6">
         {isSearchResultsView ? (
           <p className="text-sm font-medium text-muted-foreground">
             {resultCountLabel}

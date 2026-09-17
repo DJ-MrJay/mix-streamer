@@ -186,7 +186,7 @@ export default async function MixDetailPage({
           <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/85 to-background" />
         ) : null}
 
-        <div className="relative mx-auto max-w-6xl px-4 pt-8 pb-8">
+        <div className="relative mx-auto max-w-7xl px-4 pt-8 pb-8">
           <div className="mb-6 hidden md:block">
             <BackButton />
           </div>
@@ -237,7 +237,7 @@ export default async function MixDetailPage({
                 DJ Mr Jay Mixes
               </p>
 
-              <h1 className="mb-2 text-2xl font-bold tracking-tight text-foreground md:text-4xl">
+              <h1 className="mb-2 text-3xl font-bold tracking-tight text-foreground md:text-5xl">
                 {trackInfo.title}
               </h1>
 
@@ -295,8 +295,8 @@ export default async function MixDetailPage({
         </div>
       </div>
 
-      <div className="mx-auto mt-6 max-w-6xl px-4">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(300px,360px)]">
+      <div className="mx-auto mt-6 max-w-7xl px-4">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(300px,360px)]">
           <div className="flex flex-col gap-6">
             {aboutDescription && (
               <section className="p-0">

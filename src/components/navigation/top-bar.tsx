@@ -225,7 +225,7 @@ export default function TopBar({
         isAtTop ? "border-border" : "border-transparent"
       } bg-background/90 backdrop-blur-xl`}
     >
-      <div className="mx-auto w-full max-w-6xl px-4 py-3">
+      <div className="mx-auto w-full max-w-7xl px-4 py-3">
         <div className="relative flex items-center gap-4">
           <Link
             href="/"

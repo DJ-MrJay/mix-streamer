@@ -11,7 +11,6 @@ import {
 } from "react";
 
 import CenteredRouteLoader from "@/components/navigation/centered-route-loader";
-import { DEFAULT_ROUTE_LOADER_DESCRIPTION } from "@/components/navigation/mix-route-loader";
 
 type StartRouteLoadingOptions = {
   immediate?: boolean;
@@ -26,7 +25,6 @@ type RouteLoadingContextValue = {
 
 const RouteLoadingContext = createContext<RouteLoadingContextValue | null>(null);
 const NAVIGATION_FEEDBACK_DELAY_MS = 120;
-const DEFAULT_ROUTE_LOADING_DESCRIPTION = DEFAULT_ROUTE_LOADER_DESCRIPTION;
 
 export function useRouteLoading() {
   const context = useContext(RouteLoadingContext);
@@ -47,9 +45,6 @@ export default function RouteLoadingProvider({
   const previousPathnameRef = useRef(pathname);
   const timeoutRef = useRef<number | null>(null);
   const [isRouteLoading, setIsRouteLoading] = useState(false);
-  const [loadingDescription, setLoadingDescription] = useState(
-    DEFAULT_ROUTE_LOADING_DESCRIPTION,
-  );
 
   const clearPendingTimer = useCallback(() => {
     if (timeoutRef.current !== null) {
@@ -64,12 +59,8 @@ export default function RouteLoadingProvider({
   }, [clearPendingTimer]);
 
   const startRouteLoading = useCallback(
-    (
-      description = DEFAULT_ROUTE_LOADING_DESCRIPTION,
-      options?: StartRouteLoadingOptions,
-    ) => {
+    (_description?: string, options?: StartRouteLoadingOptions) => {
       clearPendingTimer();
-      setLoadingDescription(description);
 
       if (options?.immediate) {
         setIsRouteLoading(true);
@@ -112,13 +103,7 @@ export default function RouteLoadingProvider({
     <RouteLoadingContext.Provider value={{ startRouteLoading }}>
       {children}
 
-      {isRouteLoading ? (
-        <CenteredRouteLoader
-          variant="overlay"
-          title="Loading page"
-          description={loadingDescription}
-        />
-      ) : null}
+      {isRouteLoading ? <CenteredRouteLoader variant="overlay" /> : null}
     </RouteLoadingContext.Provider>
   );
 }

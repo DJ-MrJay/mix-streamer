@@ -247,7 +247,7 @@ export default function PlayerBar() {
           bottom: `calc(${bottomOffset}px + env(safe-area-inset-bottom))`,
         }}
       >
-        <div className="pointer-events-auto relative mx-auto max-w-6xl overflow-hidden rounded-2xl  bg-gradient-to-r from-gray-900 to-gray-800 ">
+        <div className="pointer-events-auto relative mx-auto max-w-7xl overflow-hidden rounded-2xl  bg-gradient-to-r from-gray-900 to-gray-800 ">
           {/* Progress bar - clickable */}
           <div
             ref={progressRef}

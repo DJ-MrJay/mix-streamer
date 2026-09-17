@@ -237,7 +237,7 @@ export default function MixCollectionPage({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6">
       <div className="mb-0">
         <BackButton />
       </div>
