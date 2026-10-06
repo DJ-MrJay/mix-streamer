@@ -221,7 +221,7 @@ export default function MixCard({
         !disableHoverRing || isCurrentTrack ? "mix-card-hover-halo" : ""
       } ${isCurrentTrack ? "mix-halo-current" : ""}`}
     >
-      <div className="flex h-full w-full flex-col overflow-hidden text-card-foreground">
+      <div className="flex h-full w-full flex-col overflow-hidden text-card-foreground rounded-sm">
         {/* Album Art */}
         <div className={artworkWrapperClass}>
           {mix.cover_image_url && !imageError ? (
@@ -235,7 +235,7 @@ export default function MixCard({
             />
           ) : (
             <div
-              className="flex h-full w-full items-center justify-center"
+              className="flex h-full w-full items-center justify-center rounded-sm"
               style={getGradientStyle(mix.id)}
             >
               {isVideo ? (
@@ -247,7 +247,7 @@ export default function MixCard({
           )}
 
           {/* Hover overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 rounded-sm" />
 
           {/* Play button */}
           <button
@@ -307,8 +307,8 @@ export default function MixCard({
         </div>
 
         {/* Info */}
-        <div className="py-3 md:py-4">
-          <h3 className="mb-1 text-base font-semibold text-foreground">
+        <div className="py-3">
+          <h3 className="truncate text-base font-semibold text-foreground">
             {detailHref ? (
               <Link
                 href={detailHref}

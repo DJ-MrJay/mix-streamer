@@ -11,10 +11,10 @@ export type HomeMixSection = {
   showAllHref?: string;
 };
 
-const LATEST_SECTION_LIMIT = 4;
-const HIP_HOP_AND_RNB_SECTION_LIMIT = 4;
-const SOUL_SECTION_LIMIT = 4;
-const VIDEO_SECTION_LIMIT = 8;
+const LATEST_SECTION_LIMIT = 5;
+const HIP_HOP_AND_RNB_SECTION_LIMIT = 5;
+const SOUL_SECTION_LIMIT = 5;
+const VIDEO_SECTION_LIMIT = 10;
 const MIXUP_TITLE_PATTERN = /\bmixup\b/i;
 const TIMELESS_PARTY_ANTHEMS_TITLE_PATTERN = /\btimeless party anthems\b/i;
 const TITLE_YEAR_PATTERN = /\b(19|20)\d{2}\b/;

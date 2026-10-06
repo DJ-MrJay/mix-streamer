@@ -181,7 +181,7 @@ export default function MixCollectionPage({
   description,
   mixes,
   mediaType = "audio",
-  gridClassName = "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4",
+  gridClassName = "grid-cols-2 sm:grid-cols-4 xl:grid-cols-5",
 }: {
   title: string;
   description: string;

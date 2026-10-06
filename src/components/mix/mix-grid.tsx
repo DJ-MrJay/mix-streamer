@@ -125,7 +125,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
   const homeSections = getHomeMixSections(mixes);
 
   const renderMixGrid = (items: MixRecord[]) => (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6 xl:grid-cols-5">
       {items.map((mix) => (
         <MixCard key={mix.id} mix={mix} showMediaBadge />
       ))}
@@ -139,8 +139,8 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
       disableHoverRing?: boolean;
     },
   ) => {
-    const tabletPlaceholderCount = getPlaceholderCount(items.length, 3);
-    const desktopPlaceholderCount = getPlaceholderCount(items.length, 4);
+    const tabletPlaceholderCount = getPlaceholderCount(items.length, 4);
+    const desktopPlaceholderCount = getPlaceholderCount(items.length, 5);
     const placeholderMediaType =
       items[0]?.media_type === "video" ? "video" : "audio";
 
@@ -148,7 +148,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
       <div
         className={
           options?.className ??
-          "grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4"
+          "grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6 xl:grid-cols-5"
         }
       >
         {items.map((mix) => (
@@ -207,7 +207,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
           ))}
         </div>
         {renderBalancedHomeGrid(items, {
-          className: "hidden sm:grid sm:grid-cols-3 sm:gap-5 xl:grid-cols-4",
+          className: "hidden sm:grid sm:grid-cols-4 sm:gap-6 xl:grid-cols-5",
         })}
       </>
     );

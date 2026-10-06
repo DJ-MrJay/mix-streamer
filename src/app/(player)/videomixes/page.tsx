@@ -17,7 +17,7 @@ export default async function VideoMixesPage() {
       description="Browse every published video mix in the DJ Mr. Jay mix crate."
       mixes={mixes}
       mediaType="video"
-      gridClassName="grid-cols-1 md:grid-cols-2 xl:grid-cols-4"
+      gridClassName="grid-cols-1 md:grid-cols-2 xl:grid-cols-5"
     />
   );
 }

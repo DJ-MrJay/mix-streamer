@@ -87,7 +87,7 @@ export default function MetadataSyncPanel({
           </div>
         </CardHeader>
 
-        <CardContent className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
+        <CardContent className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-4">
           <div className="rounded-2xl bg-background/50 p-4">
             <p className="font-medium text-foreground">Primary workflow</p>
             <p className="mt-1">
@@ -204,7 +204,7 @@ export default function MetadataSyncPanel({
                     <p>{importState.message}</p>
 
                     {importState.summary ? (
-                      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                         <div className="rounded-2xl bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Audio/media folder
