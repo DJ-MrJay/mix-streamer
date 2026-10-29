@@ -217,9 +217,9 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
     <>
       {isSearchView ? null : <HomeHero />}
 
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col px-4 py-8">
         {isSearchResultsView ? (
-          <p className="text-sm font-medium text-muted-foreground">
+          <p className="mb-4 text-sm font-medium text-muted-foreground">
             {resultCountLabel}
           </p>
         ) : null}
@@ -228,7 +228,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
           isSearchView ? (
             renderMixGrid(filteredMixes)
           ) : (
-            <div className="space-y-10">
+            <div className="space-y-12">
               {homeSections.map((section) => (
                 <section
                   key={section.id}

@@ -2,13 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { Moon, Search, SunMedium, X } from "lucide-react";
 
 import AppImage from "@/components/ui/app-image";
 import { Input } from "@/components/ui/input";
 import { useRouteLoading } from "@/components/navigation/route-loading-provider";
-import { usePlayer } from "@/hooks/use-player";
 import {
   applyThemeToDocument,
   getResolvedTheme,
@@ -34,15 +40,19 @@ export default function TopBar({
 }: TopBarProps) {
   const pathname = usePathname();
   const { startRouteLoading } = useRouteLoading();
+  const isHomepage = pathname === "/";
   const searchEnabled = typeof onSearchValueChange === "function";
   const [theme, setTheme] = useState<AppTheme>("dark");
   const [isMounted, setIsMounted] = useState(false);
-  const [isAtTop, setIsAtTop] = useState(true);
+  const [isHomepageScrolled, setIsHomepageScrolled] = useState(false);
+  const [shouldSlideIn, setShouldSlideIn] = useState(true);
   const [isDesktopSearchOpen, setIsDesktopSearchOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const searchAreaRef = useRef<HTMLDivElement>(null);
   const desktopSearchRef = useRef<HTMLInputElement>(null);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
+  const homepageScrolledRef = useRef(false);
+  const slideFrameRef = useRef<number | null>(null);
   const mobileSearchId = useId();
 
   useEffect(() => {
@@ -76,15 +86,48 @@ export default function TopBar({
   }, [isMobileSearchOpen]);
 
   useEffect(() => {
+    if (!isHomepage) {
+      return;
+    }
+
     const handleScroll = () => {
-      setIsAtTop(window.scrollY <= 0);
+      const nextIsScrolled = window.scrollY > 100;
+
+      if (nextIsScrolled === homepageScrolledRef.current) {
+        return;
+      }
+
+      homepageScrolledRef.current = nextIsScrolled;
+      setIsHomepageScrolled(nextIsScrolled);
+
+      if (slideFrameRef.current !== null) {
+        window.cancelAnimationFrame(slideFrameRef.current);
+      }
+
+      if (nextIsScrolled) {
+        setShouldSlideIn(false);
+        slideFrameRef.current = window.requestAnimationFrame(() => {
+          slideFrameRef.current = null;
+          setShouldSlideIn(true);
+        });
+      } else {
+        setShouldSlideIn(true);
+        slideFrameRef.current = null;
+      }
     };
 
-    handleScroll();
+    const initialFrame = window.requestAnimationFrame(handleScroll);
     window.addEventListener("scroll", handleScroll, { passive: true });
 
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    return () => {
+      window.cancelAnimationFrame(initialFrame);
+      if (slideFrameRef.current !== null) {
+        window.cancelAnimationFrame(slideFrameRef.current);
+        slideFrameRef.current = null;
+      }
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [isHomepage]);
 
   const clearAndCloseSearch = useCallback(() => {
     setIsDesktopSearchOpen(false);
@@ -169,12 +212,6 @@ export default function TopBar({
         immediate: true,
       });
     }
-
-    const { isPlaying, hidePlayerBar } = usePlayer.getState();
-
-    if (!isPlaying) {
-      hidePlayerBar();
-    }
   };
 
   const handleSearchButtonClick = () => {
@@ -218,14 +255,32 @@ export default function TopBar({
 
   const themeToggleLabel =
     theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const isHomepageTransparent = isHomepage && !isHomepageScrolled;
+  const headerPositionClass = isHomepage
+    ? isHomepageScrolled
+      ? "fixed inset-x-0 top-0"
+      : "absolute inset-x-0 top-0"
+    : "sticky top-0";
+  const headerSurfaceClass = isHomepageTransparent
+    ? "border-transparent bg-transparent backdrop-blur-none"
+    : "border-border bg-background/90 backdrop-blur-xl";
+  const headerSlideClass =
+    isHomepageScrolled && !shouldSlideIn
+      ? "-translate-y-full"
+      : "translate-y-0";
+  const transparentControlClass = isHomepageTransparent
+    ? "bg-transparent hover:bg-muted/40"
+    : "bg-muted/50 hover:bg-muted";
 
   return (
     <header
-      className={`sticky top-0 z-30 border-b transition-colors duration-300 ${
-        isAtTop ? "border-border" : "border-transparent"
-      } bg-background/90 backdrop-blur-xl`}
+      className={`z-30 w-full border-b transform-gpu will-change-transform transition-[background-color,border-color,backdrop-filter,transform] duration-500 ease-out ${headerPositionClass} ${headerSurfaceClass} ${headerSlideClass}`}
     >
-      <div className="mx-auto w-full max-w-7xl px-4 py-3">
+      <div
+        className={`mx-auto w-full max-w-7xl px-4 ${
+          isHomepageTransparent ? "py-6" : "py-3"
+        }`}
+      >
         <div className="relative flex items-center gap-4">
           <Link
             href="/"
@@ -233,7 +288,9 @@ export default function TopBar({
             aria-label="Go to home"
             onClick={handleLogoClick}
           >
-            <div className="relative flex size-11 items-center justify-center overflow-hidden bg-card/80 sm:size-14">
+            <div
+              className={`relative flex size-11 items-center justify-center overflow-hidden sm:size-14`}
+            >
               <AppImage
                 src="/djmrjay-logo-light.svg"
                 alt=""
@@ -288,7 +345,7 @@ export default function TopBar({
 
                   <button
                     type="button"
-                    className="rounded-full bg-muted/50 p-2 transition-colors hover:bg-muted"
+                    className={`rounded-full p-2 transition-colors ${transparentControlClass}`}
                     onClick={handleSearchButtonClick}
                     aria-label="Search mixes"
                     aria-expanded={isDesktopSearchOpen}
@@ -337,7 +394,7 @@ export default function TopBar({
 
                   <button
                     type="button"
-                    className={`absolute inset-0 rounded-full bg-muted/50 p-2 transition-all hover:bg-muted ${
+                    className={`absolute inset-0 rounded-full p-2 transition-all ${transparentControlClass} ${
                       isMobileSearchOpen
                         ? "pointer-events-none opacity-0"
                         : "opacity-100"
@@ -357,7 +414,7 @@ export default function TopBar({
             <button
               type="button"
               onClick={handleThemeToggle}
-              className="rounded-full p-2 transition-colors bg-muted/50 hover:bg-muted"
+              className={`rounded-full p-2 transition-colors ${transparentControlClass}`}
               aria-label={isMounted ? themeToggleLabel : "Toggle theme"}
             >
               <SunMedium className="hidden size-6 dark:block text-foreground" />

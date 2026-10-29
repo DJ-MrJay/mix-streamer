@@ -197,13 +197,13 @@
 
   .home-hero,
   .home-hero-inner {
-    min-height: calc(100vh - 68px);
+    min-height: 100vh;
   }
 
   .home-hero {
     background-image: url("/djmrjay-hero.jpg");
     background-size: cover;
-    background-position: top center;
+    background-position: center center;
     background-repeat: no-repeat;
     background-attachment: scroll;
     transform: translateZ(0);
@@ -215,20 +215,20 @@
 @media (min-width: 640px) {
   .home-hero,
   .home-hero-inner {
-    min-height: calc(100vh - 80px);
+    min-height: 100vh;
   }
 }
 
 @supports (height: 100svh) {
   .home-hero,
   .home-hero-inner {
-    min-height: calc(100svh - 68px);
+    min-height: 100svh;
   }
 
   @media (min-width: 640px) {
     .home-hero,
     .home-hero-inner {
-      min-height: calc(100svh - 80px);
+      min-height: 100svh;
     }
   }
 }
@@ -236,13 +236,13 @@
 @supports (height: 100dvh) {
   .home-hero,
   .home-hero-inner {
-    min-height: calc(100dvh - 68px);
+    min-height: 100dvh;
   }
 
   @media (min-width: 640px) {
     .home-hero,
     .home-hero-inner {
-      min-height: calc(100dvh - 80px);
+      min-height: 100dvh;
     }
   }
 }

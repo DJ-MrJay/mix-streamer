@@ -6,7 +6,21 @@ import AppImage from "@/components/ui/app-image";
 import { usePlayer } from "@/hooks/use-player";
 import { useCast } from "@/hooks/use-cast";
 import { getMixHref } from "@/lib/mix-routes";
-import { Cast, Play, Pause, Loader2, Volume2, VolumeX, X } from "lucide-react";
+import {
+  Cast,
+  Gauge,
+  Loader2,
+  Music2,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+
+const PLAYBACK_RATES = [0.9, 0.95, 1, 1.05, 1.1];
 
 const shouldIgnorePlayerShortcut = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) {
@@ -27,7 +41,6 @@ const shouldIgnorePlayerShortcut = (target: EventTarget | null) => {
 export default function PlayerBar() {
   const {
     currentTrack,
-    isPlayerBarVisible,
     isPlaying,
     toggle,
     seek,
@@ -51,8 +64,11 @@ export default function PlayerBar() {
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [isSeeking, setIsSeeking] = useState(false);
-  const [bottomOffset, setBottomOffset] = useState(16);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [isSpeedMenuOpen, setIsSpeedMenuOpen] = useState(false);
   const progressRef = useRef<HTMLDivElement>(null);
+  const speedMenuRef = useRef<HTMLDivElement>(null);
+  const hasPlayableTrack = Boolean(currentTrack && audio);
 
   // Update volume when changed
   useEffect(() => {
@@ -63,6 +79,36 @@ export default function PlayerBar() {
     }
   }, [currentTrack?.id, volume, isMuted]);
 
+  useEffect(() => {
+    if (audio) {
+      audio.playbackRate = playbackRate;
+    }
+  }, [audio, playbackRate]);
+
+  useEffect(() => {
+    if (!isSpeedMenuOpen) {
+      return;
+    }
+
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (!speedMenuRef.current?.contains(event.target as Node)) {
+        setIsSpeedMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsSpeedMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isSpeedMenuOpen]);
+
   // Format time (seconds to HH:MM:SS or MM:SS)
   const formatTime = (time: number) => {
     if (isNaN(time)) return "0:00";
@@ -72,7 +118,9 @@ export default function PlayerBar() {
     const seconds = Math.floor(time % 60);
 
     if (hours > 0) {
-      return `${hours}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
+      return `${hours}:${minutes.toString().padStart(2, "0")}:${seconds
+        .toString()
+        .padStart(2, "0")}`;
     }
 
     return `${minutes}:${seconds.toString().padStart(2, "0")}`;
@@ -80,7 +128,7 @@ export default function PlayerBar() {
 
   const seekToClientX = useCallback(
     (clientX: number) => {
-      if (!progressRef.current || !duration) return;
+      if (!progressRef.current || !hasPlayableTrack || !duration) return;
 
       const rect = progressRef.current.getBoundingClientRect();
       const x = clientX - rect.left;
@@ -89,13 +137,13 @@ export default function PlayerBar() {
 
       seek(newTime);
     },
-    [duration, seek],
+    [duration, hasPlayableTrack, seek],
   );
 
   const handleProgressPointerDown = (
     event: React.PointerEvent<HTMLDivElement>,
   ) => {
-    if (!duration) return;
+    if (!hasPlayableTrack || !duration) return;
 
     event.preventDefault();
     const pointerId = event.pointerId;
@@ -144,16 +192,37 @@ export default function PlayerBar() {
 
   // Toggle mute
   const toggleMute = () => {
-    setIsMuted(!isMuted);
+    if (!hasPlayableTrack) {
+      return;
+    }
+    setIsMuted((muted) => !muted);
   };
 
   // Handle volume change
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!hasPlayableTrack) {
+      return;
+    }
     const newVolume = parseFloat(e.target.value);
     setVolume(newVolume);
     if (newVolume > 0 && isMuted) {
       setIsMuted(false);
     }
+  };
+
+  const handlePlaybackRateChange = (rate: number) => {
+    if (!hasPlayableTrack) {
+      return;
+    }
+    setPlaybackRate(rate);
+    setIsSpeedMenuOpen(false);
+  };
+
+  const skipBy = (seconds: number) => {
+    if (!hasPlayableTrack || !duration) {
+      return;
+    }
+    seek(Math.max(0, Math.min(duration, currentTime + seconds)));
   };
 
   // Handle keyboard controls
@@ -194,210 +263,309 @@ export default function PlayerBar() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [currentTime, currentTrack, duration, seek, toggle]);
 
-  useEffect(() => {
-    if (!currentTrack) {
-      return;
-    }
+  const currentMixHref = currentTrack
+    ? getMixHref({
+        slug: currentTrack.slug ?? null,
+        media_type: currentTrack.media_type ?? "audio",
+      })
+    : null;
 
-    const updateBottomOffset = () => {
-      const footer = document.querySelector<HTMLElement>(
-        "[data-player-footer]",
-      );
-
-      if (!footer) {
-        setBottomOffset(16);
-        return;
-      }
-
-      const footerRect = footer.getBoundingClientRect();
-      const footerVisibleHeight =
-        footerRect.top < window.innerHeight && footerRect.bottom > 0
-          ? Math.max(0, window.innerHeight - Math.max(footerRect.top, 0))
-          : 0;
-
-      setBottomOffset(footerVisibleHeight ? 28 + footerVisibleHeight : 16);
-    };
-
-    updateBottomOffset();
-    window.addEventListener("scroll", updateBottomOffset, { passive: true });
-    window.addEventListener("resize", updateBottomOffset);
-
-    return () => {
-      window.removeEventListener("scroll", updateBottomOffset);
-      window.removeEventListener("resize", updateBottomOffset);
-    };
-  }, [currentTrack]);
-
-  // If no track is playing, don't render the player bar
-  if (!currentTrack || !isPlayerBarVisible) {
-    return null;
-  }
-
-  const currentMixHref = getMixHref({
-    slug: currentTrack.slug ?? null,
-    media_type: currentTrack.media_type ?? "audio",
-  });
+  const title = currentTrack?.title ?? "Welcome to DJ Mr. Jay Mixes";
+  const artist = currentTrack?.artist ?? "Select a mix to start listening";
 
   return (
     <>
       {/* Main player bar */}
       <div
-        className="pointer-events-none fixed inset-x-0 z-40 px-3 transition-[bottom] duration-200 ease-out sm:px-4"
-        style={{
-          bottom: `calc(${bottomOffset}px + env(safe-area-inset-bottom))`,
-        }}
+        data-player-bar
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="pointer-events-auto relative mx-auto max-w-7xl overflow-hidden rounded-2xl  bg-gradient-to-r from-gray-900 to-gray-800 ">
+        <div className="pointer-events-auto relative overflow-visible border-t border-white/10 bg-gradient-to-r from-gray-950 via-gray-900 to-gray-950 shadow-[0_-10px_35px_rgba(0,0,0,0.25)]">
           {/* Progress bar - clickable */}
           <div
             ref={progressRef}
-            className="group absolute inset-x-0 top-0 z-10 h-5 cursor-pointer touch-none"
+            className={`group absolute inset-x-0 top-0 z-10 h-5 touch-none ${
+              hasPlayableTrack && duration
+                ? "cursor-pointer"
+                : "cursor-not-allowed"
+            }`}
             onPointerDown={handleProgressPointerDown}
             role="slider"
             aria-label="Seek playback"
             aria-valuemin={0}
             aria-valuemax={Math.max(0, Math.round(duration))}
             aria-valuenow={Math.round(currentTime)}
+            aria-disabled={!hasPlayableTrack || !duration}
           >
-            <div className="absolute inset-x-4 top-3 h-1 bg-white/50">
+            <div className="absolute inset-x-0 top-0 h-1 bg-white/15">
               <div
                 className="h-full rounded-r-full bg-gradient-to-r from-blue-500 via-sky-400 to-purple-500 transition group-hover:from-blue-400 group-hover:via-sky-300 group-hover:to-purple-400"
                 style={{ width: `${progressPercentage}%` }}
               />
               <div
-                className={`absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-lg transition ${
-                  isSeeking ? "scale-110" : "group-hover:scale-105"
+                className={`absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-0 shadow-lg transition ${
+                  isSeeking
+                    ? "scale-110 opacity-100"
+                    : "group-hover:scale-105 group-hover:opacity-100"
                 }`}
                 style={{ left: `${progressPercentage}%` }}
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-4 px-4 pt-7 pb-2 sm:gap-4 sm:px-5">
-            {currentMixHref ? (
-              <Link
-                href={currentMixHref}
-                className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gradient-to-br from-blue-500 to-purple-500"
-                aria-label={`Open ${currentTrack.title}`}
+          <div className="mx-auto grid min-h-[4.5rem] max-w-7xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-3 pt-4 pb-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-4 sm:px-4">
+            <div className="flex min-w-0 items-center gap-3">
+              {/* Mobile-only play/pause button (replaces cover art) */}
+              <button
+                type="button"
+                onClick={() => void toggle()}
+                disabled={!hasPlayableTrack || isLoading}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white text-white transition hover:scale-105 disabled:cursor-not-allowed disabled:border-white/35 disabled:text-white/35 disabled:hover:scale-100 sm:hidden"
+                aria-label={
+                  hasPlayableTrack
+                    ? isPlaying
+                      ? "Pause playback"
+                      : "Play mix"
+                    : "Play mix (no audio loaded)"
+                }
               >
-                {currentTrack.cover_image_url ? (
-                  <AppImage
-                    src={currentTrack.cover_image_url}
-                    alt=""
-                    fill
-                    sizes="48px"
-                    className="rounded-sm object-cover"
-                  />
+                {isLoading ? (
+                  <Loader2 size={20} className="animate-spin" />
+                ) : isPlaying ? (
+                  <Pause size={20} fill="currentColor" />
                 ) : (
-                  <span className="text-white text-xs">Audio</span>
+                  <Play size={20} fill="currentColor" className="ml-0.5" />
                 )}
-              </Link>
-            ) : (
-              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gradient-to-br from-blue-500 to-purple-500">
-                {currentTrack.cover_image_url ? (
-                  <AppImage
-                    src={currentTrack.cover_image_url}
-                    alt=""
-                    fill
-                    sizes="48px"
-                    className="rounded-sm object-cover"
-                  />
-                ) : (
-                  <span className="text-white text-xs">Audio</span>
-                )}
-              </div>
-            )}
+              </button>
 
-            <div className="min-w-0 flex-1">
-              {currentMixHref ? (
-                <Link href={currentMixHref} className="block min-w-0">
-                  <h4 className="truncate text-sm font-medium text-white transition hover:text-white/85">
-                    {currentTrack.title}
-                  </h4>
-                </Link>
+              {/* Cover art - hidden on mobile, shown from sm up */}
+              {currentTrack ? (
+                currentMixHref ? (
+                  <Link
+                    href={currentMixHref}
+                    className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gradient-to-br from-blue-500 to-purple-500 sm:flex"
+                    aria-label={`Open ${currentTrack.title}`}
+                  >
+                    {currentTrack.cover_image_url ? (
+                      <AppImage
+                        src={currentTrack.cover_image_url}
+                        alt=""
+                        fill
+                        sizes="48px"
+                        className="rounded-sm object-cover"
+                      />
+                    ) : (
+                      <Music2 size={20} className="text-white" />
+                    )}
+                  </Link>
+                ) : (
+                  <div className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gradient-to-br from-blue-500 to-purple-500 sm:flex">
+                    {currentTrack.cover_image_url ? (
+                      <AppImage
+                        src={currentTrack.cover_image_url}
+                        alt=""
+                        fill
+                        sizes="48px"
+                        className="rounded-sm object-cover"
+                      />
+                    ) : (
+                      <Music2 size={20} className="text-white" />
+                    )}
+                  </div>
+                )
               ) : (
-                <h4 className="truncate text-sm font-medium text-white">
-                  {currentTrack.title}
-                </h4>
+                <div className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-white/10 bg-white/5 text-white/40 sm:flex">
+                  <Music2 size={20} />
+                </div>
               )}
-              <div className="flex items-center gap-2">
-                {currentTrack.artist ? (
-                  currentMixHref ? (
+
+              <div className="min-w-0 flex-1">
+                {currentTrack && currentMixHref ? (
+                  <Link href={currentMixHref} className="block min-w-0">
+                    <h4 className="truncate text-sm font-medium text-white transition hover:text-white/85">
+                      {title}
+                    </h4>
+                  </Link>
+                ) : (
+                  <h4
+                    className={`truncate text-sm font-medium ${
+                      currentTrack ? "text-white" : "text-white/60"
+                    }`}
+                  >
+                    {title}
+                  </h4>
+                )}
+                <div className="flex items-center gap-2">
+                  {currentTrack && currentMixHref && currentTrack.artist ? (
                     <Link
                       href={currentMixHref}
                       className="min-w-0 truncate text-xs text-gray-400 transition hover:text-gray-200"
                     >
-                      {currentTrack.artist}
+                      {artist}
                     </Link>
                   ) : (
-                    <p className="truncate text-xs text-gray-400">
-                      {currentTrack.artist}
-                    </p>
-                  )
-                ) : null}
-                <p className="text-xs text-white/65 sm:hidden">
-                  {formatTime(currentTime)} / {formatTime(duration)}
-                </p>
+                    <p className="truncate text-xs text-gray-400">{artist}</p>
+                  )}
+                </div>
               </div>
             </div>
 
-            <div className="hidden text-sm text-white/80 sm:block">
-              {formatTime(currentTime)} / {formatTime(duration)}
-            </div>
-
-            {isCastAvailable ? (
+            <div className="flex min-w-0 items-center justify-self-center gap-2">
               <button
                 type="button"
-                onClick={() => void toggleCast()}
-                className={`hidden p-1 transition hover:text-white sm:block ${
-                  isCasting ? "text-red-400" : "text-gray-400"
-                }`}
-                aria-label={isCasting ? "Stop casting audio" : "Cast audio"}
+                onClick={() => skipBy(-10)}
+                disabled={!hasPlayableTrack || !duration}
+                className="flex h-10 w-10 items-center justify-center rounded-sm text-gray-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                aria-label="Skip back 10 seconds"
               >
-                <Cast size={18} />
+                <RotateCcw size={18} />
               </button>
-            ) : null}
 
-            <button
-              onClick={() => void toggle()}
-              disabled={isLoading}
-              className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-white transition hover:scale-105 disabled:opacity-50"
-              aria-label={isPlaying ? "Pause playback" : "Play mix"}
-            >
-              {isLoading ? (
-                <Loader2 size={20} className="animate-spin text-white" />
-              ) : isPlaying ? (
-                <Pause size={20} fill="white" />
-              ) : (
-                <Play size={20} fill="white" className="ml-0.5" />
-              )}
-            </button>
-
-            <div className="hidden items-center gap-2 lg:flex">
+              {/* Centered play/pause - hidden on mobile (mobile one is on the left) */}
               <button
-                onClick={toggleMute}
-                className="p-1 text-gray-400 transition hover:text-white"
-                aria-label={isMuted || volume === 0 ? "Unmute" : "Mute"}
+                type="button"
+                onClick={() => void toggle()}
+                disabled={!hasPlayableTrack || isLoading}
+                className="hidden h-10 w-10 items-center justify-center rounded-full border-2 border-white text-white transition hover:scale-105 disabled:cursor-not-allowed disabled:border-white/35 disabled:text-white/35 disabled:hover:scale-100 sm:flex"
+                aria-label={
+                  hasPlayableTrack
+                    ? isPlaying
+                      ? "Pause playback"
+                      : "Play mix"
+                    : "Play mix (no audio loaded)"
+                }
               >
-                {isMuted || volume === 0 ? (
-                  <VolumeX size={18} />
+                {isLoading ? (
+                  <Loader2 size={20} className="animate-spin" />
+                ) : isPlaying ? (
+                  <Pause size={20} fill="currentColor" />
                 ) : (
-                  <Volume2 size={18} />
+                  <Play size={20} fill="currentColor" className="ml-0.5" />
                 )}
               </button>
 
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.01"
-                value={isMuted ? 0 : volume}
-                onChange={handleVolumeChange}
-                className="h-1 w-24 cursor-pointer appearance-none rounded-lg bg-gray-600"
-                style={{
-                  background: `linear-gradient(to right, white 0%, white ${(isMuted ? 0 : volume) * 100}%, #4a5568 ${(isMuted ? 0 : volume) * 100}%, #4a5568 100%)`,
-                }}
-              />
+              <button
+                type="button"
+                onClick={() => skipBy(10)}
+                disabled={!hasPlayableTrack || !duration}
+                className="flex h-10 w-10 items-center justify-center rounded-sm text-gray-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                aria-label="Skip forward 10 seconds"
+              >
+                <RotateCw size={18} />
+              </button>
+            </div>
+
+            <div className="flex min-w-0 items-center justify-self-end gap-4">
+              <div
+                className={`hidden shrink-0 px-1 text-sm tabular-nums sm:block ${
+                  hasPlayableTrack ? "text-white/80" : "text-white/35"
+                }`}
+              >
+                {formatTime(currentTime)} / {formatTime(duration)}
+              </div>
+
+              <div
+                className={`group/volume hidden h-10 w-10 shrink-0 items-center overflow-hidden rounded-sm transition-[width] duration-200 ease-out sm:flex ${
+                  hasPlayableTrack
+                    ? "hover:w-[7rem] focus-within:w-[7rem]"
+                    : "pointer-events-none"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  disabled={!hasPlayableTrack}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-gray-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                  aria-label={
+                    hasPlayableTrack
+                      ? isMuted || volume === 0
+                        ? "Unmute"
+                        : "Mute"
+                      : "Mute (no audio loaded)"
+                  }
+                >
+                  {isMuted || volume === 0 ? (
+                    <VolumeX size={18} />
+                  ) : (
+                    <Volume2 size={18} />
+                  )}
+                </button>
+
+                <div className="flex h-full w-0 shrink-0 items-center overflow-hidden opacity-0 transition-[width,opacity] duration-200 ease-out group-hover/volume:w-20 group-hover/volume:opacity-100 group-focus-within/volume:w-20 group-focus-within/volume:opacity-100">
+                  <input
+                    aria-label="Volume"
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value={isMuted ? 0 : volume}
+                    onChange={handleVolumeChange}
+                    disabled={!hasPlayableTrack}
+                    className="h-0.5 w-16 cursor-pointer appearance-none self-center rounded-lg disabled:cursor-not-allowed"
+                    style={{
+                      background: `linear-gradient(to right, white 0%, white ${
+                        (isMuted ? 0 : volume) * 100
+                      }%, #4a5568 ${(isMuted ? 0 : volume) * 100}%, #4a5568 100%)`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div ref={speedMenuRef} className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsSpeedMenuOpen((open) => !open)}
+                  disabled={!hasPlayableTrack}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-sm text-gray-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                  aria-label={`Playback speed: ${playbackRate}x`}
+                  aria-expanded={isSpeedMenuOpen}
+                  aria-haspopup="menu"
+                >
+                  <Gauge size={18} />
+                </button>
+
+                {isSpeedMenuOpen ? (
+                  <div
+                    className="absolute right-0 bottom-full z-50 mb-6 min-w-36 rounded-sm border border-white/10 bg-black/80 p-1 text-sm text-white shadow-xl"
+                    role="menu"
+                    aria-label="Playback speed"
+                  >
+                    <p className="px-3 py-2 text-xs font-medium uppercase tracking-[0.16em] text-white/45">
+                      Speed
+                    </p>
+                    {PLAYBACK_RATES.map((rate) => (
+                      <button
+                        key={rate}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={playbackRate === rate}
+                        onClick={() => handlePlaybackRateChange(rate)}
+                        className="flex w-full items-center justify-between rounded-sm px-3 py-2 text-left transition"
+                      >
+                        <span>{rate}x</span>
+                        {playbackRate === rate ? (
+                          <span className="text-sky-300" aria-hidden="true">
+                            •
+                          </span>
+                        ) : null}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+
+              {isCastAvailable || isCasting ? (
+                <button
+                  type="button"
+                  onClick={() => void toggleCast()}
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-gray-300 transition hover:text-white ${
+                    isCasting ? "text-red-400 hover:text-red-300" : ""
+                  }`}
+                  aria-label={isCasting ? "Stop casting audio" : "Cast audio"}
+                >
+                  <Cast size={18} />
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
@@ -408,12 +576,13 @@ export default function PlayerBar() {
         <div
           className="fixed right-4 left-4 z-50 animate-slide-up rounded-lg bg-red-600 px-4 py-3 text-white shadow-lg"
           style={{
-            bottom: `calc(${bottomOffset + 96}px + env(safe-area-inset-bottom))`,
+            bottom: "calc(5.75rem + env(safe-area-inset-bottom))",
           }}
         >
           <div className="flex items-center justify-between">
             <span className="text-sm">{error}</span>
             <button
+              type="button"
               onClick={() => usePlayer.setState({ error: null })}
               className="ml-4 text-white hover:text-gray-200"
             >
@@ -442,6 +611,9 @@ export default function PlayerBar() {
 
         input[type="range"] {
           -webkit-appearance: none;
+          transition:
+            opacity 200ms ease,
+            width 200ms ease;
         }
 
         input[type="range"]::-webkit-slider-thumb {

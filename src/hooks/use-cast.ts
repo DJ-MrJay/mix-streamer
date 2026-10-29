@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState, type RefObject } from "react";
 
 type RemotePlaybackWithExtensions = RemotePlayback & {
   disconnect?: () => Promise<void>;
+  cancelWatchAvailability?: (
+    callback: (available: boolean) => void,
+  ) => Promise<void>;
   loadMetadata?: (metadata: {
     title: string;
     artist: string;
@@ -25,21 +28,41 @@ export function useCast({
   const [available, setAvailable] = useState(false);
 
   useEffect(() => {
+    setIsCasting(false);
+    setAvailable(false);
+
     const media = mediaRef.current;
     if (!media || !("remote" in media)) return;
-    const remote = media.remote;
+    const remote = media.remote as RemotePlaybackWithExtensions;
+    if (
+      typeof remote.prompt !== "function" ||
+      typeof remote.watchAvailability !== "function"
+    ) {
+      return;
+    }
+
     const sync = () => setIsCasting(remote.state === "connected");
+    const handleAvailability = (isAvailable: boolean) => {
+      setAvailable(isAvailable);
+      sync();
+    };
 
     sync();
     remote.addEventListener("connecting", sync);
     remote.addEventListener("connect", sync);
     remote.addEventListener("disconnect", sync);
-    remote.watchAvailability?.(() => setAvailable(true)).catch(() => undefined);
+    remote
+      .watchAvailability(handleAvailability)
+      .catch(() => setAvailable(false));
 
     return () => {
       remote.removeEventListener("connecting", sync);
       remote.removeEventListener("connect", sync);
       remote.removeEventListener("disconnect", sync);
+      void remote.cancelWatchAvailability?.(handleAvailability);
+      if (remote.state === "connected") {
+        void remote.disconnect?.();
+      }
     };
   }, [mediaKey, mediaRef]);
 
