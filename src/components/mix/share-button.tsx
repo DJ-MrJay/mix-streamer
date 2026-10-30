@@ -10,14 +10,15 @@ type ShareButtonProps = {
   mediaType?: "audio" | "video";
 };
 
-type ShareFeedback =
-  | {
-      kind: "success" | "error";
-      message: string;
-    }
-  | null;
+type ShareFeedback = {
+  kind: "success" | "error";
+  message: string;
+} | null;
 
-export default function ShareButton({ title, mediaType = "audio" }: ShareButtonProps) {
+export default function ShareButton({
+  title,
+  mediaType = "audio",
+}: ShareButtonProps) {
   const timeoutRef = useRef<number | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [feedback, setFeedback] = useState<ShareFeedback>(null);
@@ -93,7 +94,7 @@ export default function ShareButton({ title, mediaType = "audio" }: ShareButtonP
             "pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-background/95 px-3 py-1 text-xs shadow-lg backdrop-blur-sm",
             feedback.kind === "error"
               ? "text-destructive"
-              : "text-muted-foreground"
+              : "text-muted-foreground",
           )}
         >
           {feedback.message}
@@ -105,7 +106,7 @@ export default function ShareButton({ title, mediaType = "audio" }: ShareButtonP
         onClick={handleShare}
         disabled={isPending}
         aria-label={`Share ${title}`}
-        className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 p-2 text-sm font-medium text-foreground backdrop-blur-sm transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-70 sm:px-6"
+        className="inline-flex items-center gap-2 rounded-sm bg-card p-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-70 sm:px-6"
       >
         {isPending ? (
           <Loader2 className="size-5 animate-spin" />

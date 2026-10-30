@@ -220,7 +220,7 @@ export default async function MixDetailPage({
                     height={640}
                     preload
                     sizes="(max-width: 768px) 60vw, 256px"
-                    className="aspect-square w-[60vw] max-w-[18rem] rounded-lg border border-border object-cover shadow-2xl md:w-64"
+                    className="aspect-square w-[60vw] max-w-[18rem] rounded-lg object-cover shadow-2xl md:w-64"
                   />
                 ) : (
                   <div className="flex aspect-square w-[60vw] max-w-[18rem] items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-2xl md:w-64">
@@ -278,17 +278,17 @@ export default async function MixDetailPage({
                   href={`/api/stream/${mix.id}?download=1`}
                   download
                   aria-label={`Download ${trackInfo.title}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 p-2 text-sm font-medium text-foreground backdrop-blur-sm transition hover:bg-muted sm:px-6"
+                  className="inline-flex items-center gap-2 rounded-sm bg-card p-2 text-sm font-medium text-foreground transition hover:bg-muted sm:px-6"
                 >
                   <Download className="size-5" />
                   <span className="hidden sm:inline">Download</span>
                 </a>
+                <ShareButton title={trackInfo.title} mediaType={mediaType} />
                 <MixVersionToggle
                   activeMediaType={mediaType}
                   audioHref={audioVersionHref}
                   videoHref={videoVersionHref}
                 />
-                <ShareButton title={trackInfo.title} mediaType={mediaType} />
               </div>
             </div>
           </div>

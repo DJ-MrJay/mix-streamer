@@ -71,8 +71,7 @@ export default function PlayerBar({
     useHomepageScroll();
   const isHomepage = pathname === "/";
   const isPlayerVisible =
-    !isHomepage ||
-    (shouldSlideIn && (isHomepageScrolled || shouldRevealAtTop));
+    !isHomepage || (shouldSlideIn && (isHomepageScrolled || shouldRevealAtTop));
   const {
     currentTrack,
     isPlaying,
@@ -431,7 +430,7 @@ export default function PlayerBar({
                 currentMixHref ? (
                   <Link
                     href={currentMixHref}
-                    className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-primary text-primary-foreground sm:flex"
+                    className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden bg-primary text-primary-foreground sm:flex"
                     aria-label={`Open ${currentTrack.title}`}
                   >
                     {currentTrack.cover_image_url ? (
@@ -440,7 +439,7 @@ export default function PlayerBar({
                         alt=""
                         fill
                         sizes="48px"
-                        className="rounded-sm object-cover"
+                        className="object-cover"
                       />
                     ) : (
                       <Music2 size={20} className="text-primary-foreground" />
@@ -492,7 +491,9 @@ export default function PlayerBar({
                       {artist}
                     </Link>
                   ) : (
-                    <p className="truncate text-xs text-muted-foreground">{artist}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {artist}
+                    </p>
                   )}
                 </div>
               </div>
@@ -546,7 +547,9 @@ export default function PlayerBar({
             <div className="flex min-w-0 items-center justify-self-end gap-2">
               <div
                 className={`hidden shrink-0 px-0 text-sm tabular-nums sm:mr-2 sm:block ${
-                  hasPlayableTrack ? "text-foreground/80" : "text-muted-foreground/60"
+                  hasPlayableTrack
+                    ? "text-foreground/80"
+                    : "text-muted-foreground/60"
                 }`}
               >
                 {formatTime(currentTime)} / {formatTime(duration)}
@@ -632,7 +635,10 @@ export default function PlayerBar({
                       >
                         <span>{rate}x</span>
                         {playbackRate === rate ? (
-                          <span className="text-logo-light-blue" aria-hidden="true">
+                          <span
+                            className="text-logo-light-blue"
+                            aria-hidden="true"
+                          >
                             •
                           </span>
                         ) : null}
@@ -647,7 +653,9 @@ export default function PlayerBar({
                   type="button"
                   onClick={() => void toggleCast()}
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition hover:text-foreground ${
-                    isCasting ? "text-destructive hover:text-destructive/80" : ""
+                    isCasting
+                      ? "text-destructive hover:text-destructive/80"
+                      : ""
                   }`}
                   aria-label={isCasting ? "Stop casting audio" : "Cast audio"}
                 >

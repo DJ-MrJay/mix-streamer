@@ -49,7 +49,7 @@ export default function MixVersionToggle({
   return (
     <div
       aria-label="Available mix versions"
-      className="inline-flex items-center gap-0.5 rounded-full border border-border/70 bg-card/85 p-0.5 shadow-[0_14px_32px_rgba(0,0,0,0.22)] backdrop-blur-sm"
+      className="inline-flex items-center gap-0.5 rounded-full bg-card/85 p-0.5"
     >
       {versionOptions.map(
         ({ mediaType, label, icon: Icon, loadingDescription }) => {
