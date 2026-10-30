@@ -130,10 +130,7 @@ export default function MixCard({
           }`}
         >
           <div
-            className={
-              (isVideo ? "aspect-video" : "aspect-square") +
-              " relative overflow-hidden"
-            }
+            className="relative aspect-square overflow-hidden"
           >
             {mix.cover_image_url && !imageError ? (
               <AppImage
@@ -212,7 +209,7 @@ export default function MixCard({
     );
   }
 
-  const artworkWrapperClass = `relative shrink-0 overflow-hidden  ${isVideo ? "aspect-video" : "aspect-square"} ${smallCover ? "w-1/2 mx-auto" : "w-full"}`;
+  const artworkWrapperClass = `relative aspect-square shrink-0 overflow-hidden ${smallCover ? "mx-auto w-1/2" : "w-full"}`;
 
   return (
     <div

@@ -12,7 +12,7 @@ export type HomeMixSection = {
 };
 
 const LATEST_SECTION_LIMIT = 5;
-const HIP_HOP_AND_RNB_SECTION_LIMIT = 5;
+const HIP_HOP_AND_RNB_SECTION_LIMIT = 10;
 const SOUL_SECTION_LIMIT = 5;
 const VIDEO_SECTION_LIMIT = 10;
 const MIXUP_TITLE_PATTERN = /\bmixup\b/i;
@@ -52,11 +52,12 @@ const takeAvailableMixes = (
   mixes: MixRecord[],
   usedMixIds: Set<string>,
   limit = Number.POSITIVE_INFINITY,
+  deduplicate = true,
 ) => {
   const selectedMixes: MixRecord[] = [];
 
   for (const mix of mixes) {
-    if (usedMixIds.has(mix.id)) {
+    if (deduplicate && usedMixIds.has(mix.id)) {
       continue;
     }
 
@@ -77,6 +78,7 @@ const addSection = ({
   title,
   mixes,
   limit,
+  deduplicate = true,
   mobileLayout = "grid",
   showAllHref,
 }: {
@@ -86,10 +88,16 @@ const addSection = ({
   title: string;
   mixes: MixRecord[];
   limit?: number;
+  deduplicate?: boolean;
   mobileLayout?: "grid" | "carousel";
   showAllHref?: string;
 }) => {
-  const selectedMixes = takeAvailableMixes(mixes, usedMixIds, limit);
+  const selectedMixes = takeAvailableMixes(
+    mixes,
+    usedMixIds,
+    limit,
+    deduplicate,
+  );
 
   if (!selectedMixes.length) {
     return;
@@ -200,6 +208,7 @@ export const getHomeMixSections = (mixes: MixRecord[]): HomeMixSection[] => {
     id: "dj-mr-jay-picks",
     title: "Top DJ Mr. Jay picks",
     mixes: excludeTributeMixes(getCuratedPickMixes(audioMixes)),
+    deduplicate: false,
     mobileLayout: "carousel",
   });
 

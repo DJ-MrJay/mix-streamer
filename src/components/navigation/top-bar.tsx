@@ -14,6 +14,7 @@ import { Moon, Search, SunMedium, X } from "lucide-react";
 
 import AppImage from "@/components/ui/app-image";
 import { Input } from "@/components/ui/input";
+import { useHomepageScroll } from "@/components/navigation/homepage-scroll-provider";
 import { useRouteLoading } from "@/components/navigation/route-loading-provider";
 import {
   applyThemeToDocument,
@@ -41,19 +42,17 @@ export default function TopBar({
   const pathname = usePathname();
   const { startRouteLoading } = useRouteLoading();
   const isHomepage = pathname === "/";
+  const { isHomepageScrolled, shouldSlideIn } = useHomepageScroll();
   const searchEnabled = typeof onSearchValueChange === "function";
   const [theme, setTheme] = useState<AppTheme>("dark");
   const [isMounted, setIsMounted] = useState(false);
-  const [isHomepageScrolled, setIsHomepageScrolled] = useState(false);
-  const [shouldSlideIn, setShouldSlideIn] = useState(true);
   const [isDesktopSearchOpen, setIsDesktopSearchOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const searchAreaRef = useRef<HTMLDivElement>(null);
   const desktopSearchRef = useRef<HTMLInputElement>(null);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
-  const homepageScrolledRef = useRef(false);
-  const slideFrameRef = useRef<number | null>(null);
   const mobileSearchId = useId();
+  const isSearchOpen = isDesktopSearchOpen || isMobileSearchOpen;
 
   useEffect(() => {
     const syncTheme = () => {
@@ -84,50 +83,6 @@ export default function TopBar({
       mobileSearchRef.current?.focus();
     }
   }, [isMobileSearchOpen]);
-
-  useEffect(() => {
-    if (!isHomepage) {
-      return;
-    }
-
-    const handleScroll = () => {
-      const nextIsScrolled = window.scrollY > 100;
-
-      if (nextIsScrolled === homepageScrolledRef.current) {
-        return;
-      }
-
-      homepageScrolledRef.current = nextIsScrolled;
-      setIsHomepageScrolled(nextIsScrolled);
-
-      if (slideFrameRef.current !== null) {
-        window.cancelAnimationFrame(slideFrameRef.current);
-      }
-
-      if (nextIsScrolled) {
-        setShouldSlideIn(false);
-        slideFrameRef.current = window.requestAnimationFrame(() => {
-          slideFrameRef.current = null;
-          setShouldSlideIn(true);
-        });
-      } else {
-        setShouldSlideIn(true);
-        slideFrameRef.current = null;
-      }
-    };
-
-    const initialFrame = window.requestAnimationFrame(handleScroll);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => {
-      window.cancelAnimationFrame(initialFrame);
-      if (slideFrameRef.current !== null) {
-        window.cancelAnimationFrame(slideFrameRef.current);
-        slideFrameRef.current = null;
-      }
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, [isHomepage]);
 
   const clearAndCloseSearch = useCallback(() => {
     setIsDesktopSearchOpen(false);
@@ -255,7 +210,8 @@ export default function TopBar({
 
   const themeToggleLabel =
     theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
-  const isHomepageTransparent = isHomepage && !isHomepageScrolled;
+  const isHomepageTransparent =
+    isHomepage && !isHomepageScrolled && !isSearchOpen;
   const headerPositionClass = isHomepage
     ? isHomepageScrolled
       ? "fixed inset-x-0 top-0"
@@ -274,7 +230,7 @@ export default function TopBar({
 
   return (
     <header
-      className={`z-30 w-full border-b transform-gpu will-change-transform transition-[background-color,border-color,backdrop-filter,transform] duration-500 ease-out ${headerPositionClass} ${headerSurfaceClass} ${headerSlideClass}`}
+      className={`z-30 w-full border-b transform-gpu will-change-transform transition-[background-color,border-color,backdrop-filter,transform] duration-500 ease-out motion-reduce:transition-none ${isHomepageTransparent ? "dark" : ""} ${headerPositionClass} ${headerSurfaceClass} ${headerSlideClass}`}
     >
       <div
         className={`mx-auto w-full max-w-7xl px-4 ${
@@ -292,20 +248,12 @@ export default function TopBar({
               className={`relative flex size-11 items-center justify-center overflow-hidden sm:size-14`}
             >
               <AppImage
-                src="/djmrjay-logo-light.svg"
-                alt=""
-                width={44}
-                height={44}
-                unoptimized
-                className="hidden dark:block sm:w-14 sm:h-14"
-              />
-              <AppImage
                 src="/djmrjay-logo-dark.svg"
                 alt=""
                 width={44}
                 height={44}
                 unoptimized
-                className="block dark:hidden sm:w-14 sm:h-14"
+                className="sm:h-14 sm:w-14 dark:brightness-0 dark:invert"
               />
             </div>
           </Link>

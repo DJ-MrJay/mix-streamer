@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AppImage from "@/components/ui/app-image";
+import { useHomepageScroll } from "@/components/navigation/homepage-scroll-provider";
 import { usePlayer } from "@/hooks/use-player";
 import { useCast } from "@/hooks/use-cast";
 import { getMixHref } from "@/lib/mix-routes";
@@ -39,6 +41,13 @@ const shouldIgnorePlayerShortcut = (target: EventTarget | null) => {
 };
 
 export default function PlayerBar() {
+  const pathname = usePathname();
+  const { isHomepageScrolled, shouldRevealAtTop, shouldSlideIn } =
+    useHomepageScroll();
+  const isHomepage = pathname === "/";
+  const isPlayerVisible =
+    !isHomepage ||
+    (shouldSlideIn && (isHomepageScrolled || shouldRevealAtTop));
   const {
     currentTrack,
     isPlaying,
@@ -80,8 +89,14 @@ export default function PlayerBar() {
   }, [currentTrack?.id, volume, isMuted]);
 
   useEffect(() => {
-    if (audio) {
-      audio.playbackRate = playbackRate;
+    if (!audio) {
+      return;
+    }
+
+    const currentAudio = usePlayer.getState().audio;
+
+    if (currentAudio) {
+      currentAudio.playbackRate = playbackRate;
     }
   }, [audio, playbackRate]);
 
@@ -278,9 +293,13 @@ export default function PlayerBar() {
       {/* Main player bar */}
       <div
         data-player-bar
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)]"
+        aria-hidden={!isPlayerVisible}
+        inert={!isPlayerVisible || undefined}
+        className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 transform-gpu pb-[env(safe-area-inset-bottom)] will-change-transform transition-transform duration-500 ease-out motion-reduce:transition-none ${
+          isPlayerVisible ? "translate-y-0" : "translate-y-full"
+        }`}
       >
-        <div className="pointer-events-auto relative overflow-visible border-t border-white/10 bg-gradient-to-r from-gray-950 via-gray-900 to-gray-950 shadow-[0_-10px_35px_rgba(0,0,0,0.25)]">
+        <div className="pointer-events-auto relative overflow-visible border-t border-border bg-background">
           {/* Progress bar - clickable */}
           <div
             ref={progressRef}
@@ -297,13 +316,13 @@ export default function PlayerBar() {
             aria-valuenow={Math.round(currentTime)}
             aria-disabled={!hasPlayableTrack || !duration}
           >
-            <div className="absolute inset-x-0 top-0 h-1 bg-white/15">
+            <div className="absolute inset-x-0 top-0 h-1 bg-muted">
               <div
-                className="h-full rounded-r-full bg-gradient-to-r from-blue-500 via-sky-400 to-purple-500 transition group-hover:from-blue-400 group-hover:via-sky-300 group-hover:to-purple-400"
+                className="h-full rounded-r-full bg-gradient-to-r from-logo-light-blue to-logo-dark-blue transition-[filter] group-hover:brightness-110"
                 style={{ width: `${progressPercentage}%` }}
               />
               <div
-                className={`absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-0 shadow-lg transition ${
+                className={`absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground opacity-0 shadow-lg transition ${
                   isSeeking
                     ? "scale-110 opacity-100"
                     : "group-hover:scale-105 group-hover:opacity-100"
@@ -313,14 +332,14 @@ export default function PlayerBar() {
             </div>
           </div>
 
-          <div className="mx-auto grid min-h-[4.5rem] max-w-7xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-3 pt-4 pb-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-4 sm:px-4">
+          <div className="mx-auto grid min-h-[var(--player-bar-height)] max-w-7xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-3 pt-4 pb-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-4 sm:px-4">
             <div className="flex min-w-0 items-center gap-3">
               {/* Mobile-only play/pause button (replaces cover art) */}
               <button
                 type="button"
                 onClick={() => void toggle()}
                 disabled={!hasPlayableTrack || isLoading}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white text-white transition hover:scale-105 disabled:cursor-not-allowed disabled:border-white/35 disabled:text-white/35 disabled:hover:scale-100 sm:hidden"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-foreground text-foreground transition hover:scale-105 disabled:cursor-not-allowed disabled:border-foreground/35 disabled:text-foreground/35 disabled:hover:scale-100 sm:hidden"
                 aria-label={
                   hasPlayableTrack
                     ? isPlaying
@@ -343,7 +362,7 @@ export default function PlayerBar() {
                 currentMixHref ? (
                   <Link
                     href={currentMixHref}
-                    className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gradient-to-br from-blue-500 to-purple-500 sm:flex"
+                    className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-primary text-primary-foreground sm:flex"
                     aria-label={`Open ${currentTrack.title}`}
                   >
                     {currentTrack.cover_image_url ? (
@@ -355,11 +374,11 @@ export default function PlayerBar() {
                         className="rounded-sm object-cover"
                       />
                     ) : (
-                      <Music2 size={20} className="text-white" />
+                      <Music2 size={20} className="text-primary-foreground" />
                     )}
                   </Link>
                 ) : (
-                  <div className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gradient-to-br from-blue-500 to-purple-500 sm:flex">
+                  <div className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-primary text-primary-foreground sm:flex">
                     {currentTrack.cover_image_url ? (
                       <AppImage
                         src={currentTrack.cover_image_url}
@@ -369,12 +388,12 @@ export default function PlayerBar() {
                         className="rounded-sm object-cover"
                       />
                     ) : (
-                      <Music2 size={20} className="text-white" />
+                      <Music2 size={20} className="text-primary-foreground" />
                     )}
                   </div>
                 )
               ) : (
-                <div className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-white/10 bg-white/5 text-white/40 sm:flex">
+                <div className="relative hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted text-muted-foreground sm:flex">
                   <Music2 size={20} />
                 </div>
               )}
@@ -382,14 +401,14 @@ export default function PlayerBar() {
               <div className="min-w-0 flex-1">
                 {currentTrack && currentMixHref ? (
                   <Link href={currentMixHref} className="block min-w-0">
-                    <h4 className="truncate text-sm font-medium text-white transition hover:text-white/85">
+                    <h4 className="truncate text-sm font-medium text-foreground transition hover:text-foreground/85">
                       {title}
                     </h4>
                   </Link>
                 ) : (
                   <h4
                     className={`truncate text-sm font-medium ${
-                      currentTrack ? "text-white" : "text-white/60"
+                      currentTrack ? "text-foreground" : "text-foreground/60"
                     }`}
                   >
                     {title}
@@ -399,12 +418,12 @@ export default function PlayerBar() {
                   {currentTrack && currentMixHref && currentTrack.artist ? (
                     <Link
                       href={currentMixHref}
-                      className="min-w-0 truncate text-xs text-gray-400 transition hover:text-gray-200"
+                      className="min-w-0 truncate text-xs text-muted-foreground transition hover:text-foreground"
                     >
                       {artist}
                     </Link>
                   ) : (
-                    <p className="truncate text-xs text-gray-400">{artist}</p>
+                    <p className="truncate text-xs text-muted-foreground">{artist}</p>
                   )}
                 </div>
               </div>
@@ -415,7 +434,7 @@ export default function PlayerBar() {
                 type="button"
                 onClick={() => skipBy(-10)}
                 disabled={!hasPlayableTrack || !duration}
-                className="flex h-10 w-10 items-center justify-center rounded-sm text-gray-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                className="flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
                 aria-label="Skip back 10 seconds"
               >
                 <RotateCcw size={18} />
@@ -426,7 +445,7 @@ export default function PlayerBar() {
                 type="button"
                 onClick={() => void toggle()}
                 disabled={!hasPlayableTrack || isLoading}
-                className="hidden h-10 w-10 items-center justify-center rounded-full border-2 border-white text-white transition hover:scale-105 disabled:cursor-not-allowed disabled:border-white/35 disabled:text-white/35 disabled:hover:scale-100 sm:flex"
+                className="hidden h-10 w-10 items-center justify-center rounded-full border-2 border-foreground text-foreground transition hover:scale-105 disabled:cursor-not-allowed disabled:border-foreground/35 disabled:text-foreground/35 disabled:hover:scale-100 sm:flex"
                 aria-label={
                   hasPlayableTrack
                     ? isPlaying
@@ -448,17 +467,17 @@ export default function PlayerBar() {
                 type="button"
                 onClick={() => skipBy(10)}
                 disabled={!hasPlayableTrack || !duration}
-                className="flex h-10 w-10 items-center justify-center rounded-sm text-gray-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                className="flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
                 aria-label="Skip forward 10 seconds"
               >
                 <RotateCw size={18} />
               </button>
             </div>
 
-            <div className="flex min-w-0 items-center justify-self-end gap-4">
+            <div className="flex min-w-0 items-center justify-self-end gap-2">
               <div
-                className={`hidden shrink-0 px-1 text-sm tabular-nums sm:block ${
-                  hasPlayableTrack ? "text-white/80" : "text-white/35"
+                className={`hidden shrink-0 px-0 text-sm tabular-nums sm:mr-2 sm:block ${
+                  hasPlayableTrack ? "text-foreground/80" : "text-muted-foreground/60"
                 }`}
               >
                 {formatTime(currentTime)} / {formatTime(duration)}
@@ -475,7 +494,7 @@ export default function PlayerBar() {
                   type="button"
                   onClick={toggleMute}
                   disabled={!hasPlayableTrack}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-gray-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
                   aria-label={
                     hasPlayableTrack
                       ? isMuted || volume === 0
@@ -503,9 +522,9 @@ export default function PlayerBar() {
                     disabled={!hasPlayableTrack}
                     className="h-0.5 w-16 cursor-pointer appearance-none self-center rounded-lg disabled:cursor-not-allowed"
                     style={{
-                      background: `linear-gradient(to right, white 0%, white ${
+                      background: `linear-gradient(to right, var(--foreground) 0%, var(--foreground) ${
                         (isMuted ? 0 : volume) * 100
-                      }%, #4a5568 ${(isMuted ? 0 : volume) * 100}%, #4a5568 100%)`,
+                      }%, var(--muted) ${(isMuted ? 0 : volume) * 100}%, var(--muted) 100%)`,
                     }}
                   />
                 </div>
@@ -516,7 +535,7 @@ export default function PlayerBar() {
                   type="button"
                   onClick={() => setIsSpeedMenuOpen((open) => !open)}
                   disabled={!hasPlayableTrack}
-                  className="relative flex h-10 w-10 items-center justify-center rounded-sm text-gray-300 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
                   aria-label={`Playback speed: ${playbackRate}x`}
                   aria-expanded={isSpeedMenuOpen}
                   aria-haspopup="menu"
@@ -526,11 +545,11 @@ export default function PlayerBar() {
 
                 {isSpeedMenuOpen ? (
                   <div
-                    className="absolute right-0 bottom-full z-50 mb-6 min-w-36 rounded-sm border border-white/10 bg-black/80 p-1 text-sm text-white shadow-xl"
+                    className="absolute right-0 bottom-full z-50 mb-6 min-w-36 rounded-sm border border-border bg-popover p-1 text-sm text-popover-foreground shadow-xl"
                     role="menu"
                     aria-label="Playback speed"
                   >
-                    <p className="px-3 py-2 text-xs font-medium uppercase tracking-[0.16em] text-white/45">
+                    <p className="px-3 py-2 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
                       Speed
                     </p>
                     {PLAYBACK_RATES.map((rate) => (
@@ -544,7 +563,7 @@ export default function PlayerBar() {
                       >
                         <span>{rate}x</span>
                         {playbackRate === rate ? (
-                          <span className="text-sky-300" aria-hidden="true">
+                          <span className="text-primary" aria-hidden="true">
                             •
                           </span>
                         ) : null}
@@ -558,8 +577,8 @@ export default function PlayerBar() {
                 <button
                   type="button"
                   onClick={() => void toggleCast()}
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-gray-300 transition hover:text-white ${
-                    isCasting ? "text-red-400 hover:text-red-300" : ""
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition hover:text-foreground ${
+                    isCasting ? "text-destructive hover:text-destructive/80" : ""
                   }`}
                   aria-label={isCasting ? "Stop casting audio" : "Cast audio"}
                 >
@@ -574,9 +593,10 @@ export default function PlayerBar() {
       {/* Error notification */}
       {error && (
         <div
-          className="fixed right-4 left-4 z-50 animate-slide-up rounded-lg bg-red-600 px-4 py-3 text-white shadow-lg"
+          className="fixed right-4 left-4 z-50 animate-slide-up rounded-lg bg-destructive px-4 py-3 text-destructive-foreground shadow-lg"
           style={{
-            bottom: "calc(5.75rem + env(safe-area-inset-bottom))",
+            bottom:
+              "calc(var(--player-bar-height) + env(safe-area-inset-bottom))",
           }}
         >
           <div className="flex items-center justify-between">
@@ -584,7 +604,7 @@ export default function PlayerBar() {
             <button
               type="button"
               onClick={() => usePlayer.setState({ error: null })}
-              className="ml-4 text-white hover:text-gray-200"
+              className="ml-4 text-destructive-foreground hover:text-destructive-foreground/80"
             >
               <X size={16} />
             </button>
@@ -621,7 +641,7 @@ export default function PlayerBar() {
           width: 12px;
           height: 12px;
           border-radius: 50%;
-          background: white;
+          background: var(--foreground);
           cursor: pointer;
         }
 

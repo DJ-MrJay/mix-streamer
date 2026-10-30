@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 
 import SiteFooter from "@/components/layout/site-footer";
+import HomepageScrollProvider from "@/components/navigation/homepage-scroll-provider";
 import RouteLoadingProvider from "@/components/navigation/route-loading-provider";
 import TopBarProvider from "@/components/navigation/top-bar-provider";
 import PlayerBar from "@/components/player/player-bar";
@@ -21,22 +22,27 @@ export default function PlayerLayoutShell({
 }) {
   const pathname = usePathname();
   const hidePlayerBar = shouldHidePlayerBar(pathname);
+  const mainPaddingClass = pathname === "/" ? "" : "pb-12";
 
   return (
     <RouteLoadingProvider>
       <div
         className={`flex min-h-dvh flex-col bg-background text-foreground ${
-          hidePlayerBar ? "" : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+          hidePlayerBar
+            ? ""
+            : "pb-[calc(var(--player-bar-height)+env(safe-area-inset-bottom))]"
         }`}
       >
-        <TopBarProvider
-          searchMixes={searchMixes}
-          tracklistsBySlug={tracklistsBySlug}
-        >
-          <main className="flex-1 pb-12">{children}</main>
-        </TopBarProvider>
-        <SiteFooter />
-        {hidePlayerBar ? null : <PlayerBar />}
+        <HomepageScrollProvider>
+          <TopBarProvider
+            searchMixes={searchMixes}
+            tracklistsBySlug={tracklistsBySlug}
+          >
+            <main className={`flex-1 ${mainPaddingClass}`}>{children}</main>
+          </TopBarProvider>
+          <SiteFooter />
+          {hidePlayerBar ? null : <PlayerBar />}
+        </HomepageScrollProvider>
       </div>
     </RouteLoadingProvider>
   );

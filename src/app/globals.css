@@ -35,6 +35,8 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-logo-light-blue: var(--logo-light-blue);
+  --color-logo-dark-blue: var(--logo-dark-blue);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -71,6 +73,8 @@
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
   --logo-light-blue: #009fe3;
+  --logo-dark-blue: #161c2a;
+  --player-bar-height: 4.5rem;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -108,6 +112,7 @@
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --logo-light-blue: #009fe3;
+  --logo-dark-blue: #161c2a;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);

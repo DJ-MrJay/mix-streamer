@@ -2,11 +2,11 @@
 
 import Fuse from "fuse.js";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowRight, Music, SearchX, TvMinimalPlay } from "lucide-react";
 import { useDeferredValue } from "react";
 
 import MixCard from "@/components/mix/mix-card";
-import MixCardPlaceholder from "@/components/mix/mix-card-placeholder";
 import { useTopBarSearch } from "@/components/navigation/top-bar-provider";
 import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
 import { getHomeMixSections } from "@/lib/home-sections";
@@ -19,8 +19,43 @@ const collapseWhitespace = (value: string) => value.replace(/\s+/g, " ").trim();
 const normalizeSearchText = (value: string) =>
   collapseWhitespace(value).toLowerCase();
 
-const getPlaceholderCount = (itemCount: number, columns: number) =>
-  (columns - (itemCount % columns)) % columns;
+type HomeSectionCardLimits = {
+  mobile?: number;
+  tablet: number;
+  desktop: number;
+};
+
+const homeSectionCardLimits: Partial<Record<string, HomeSectionCardLimits>> = {
+  "latest-additions": { mobile: 4, tablet: 4, desktop: 5 },
+  "video-mixes": { tablet: 8, desktop: 10 },
+  "dj-mr-jay-picks": { tablet: 8, desktop: 10 },
+  "soul-classics": { mobile: 6, tablet: 4, desktop: 5 },
+  "kenya-club-bangers-by-year": { tablet: 12, desktop: 15 },
+  "hip-hop-and-rnb": { mobile: 6, tablet: 8, desktop: 10 },
+  tributes: { tablet: 8, desktop: 10 },
+};
+
+const getHomeSectionItemClassName = (
+  index: number,
+  limits?: HomeSectionCardLimits,
+) => {
+  if (!limits) {
+    return "";
+  }
+
+  const mobileClassName =
+    limits.mobile === undefined
+      ? ""
+      : index < limits.mobile
+        ? "block"
+        : "hidden";
+  const tabletClassName = index < limits.tablet ? "sm:block" : "sm:hidden";
+  const desktopClassName = index < limits.desktop ? "xl:block" : "xl:hidden";
+
+  return [mobileClassName, tabletClassName, desktopClassName]
+    .filter(Boolean)
+    .join(" ");
+};
 
 const getSearchableText = (
   mix: MixRecord,
@@ -50,7 +85,7 @@ const getSearchableText = (
 
 const HomeHero = () => {
   return (
-    <section className="home-hero relative overflow-hidden bg-background">
+    <section className="home-hero dark relative overflow-hidden bg-background">
       <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-transparent" />
       <div className="home-hero-inner relative mx-auto flex max-w-7xl items-end px-4 pt-8 pb-10 md:pb-12">
         <div>
@@ -87,11 +122,14 @@ const browseLinks = [
 ] as const;
 
 export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
+  const pathname = usePathname();
   const { searchValue, isSearchActive, tracklistsBySlug } = useTopBarSearch();
   const deferredSearchValue = useDeferredValue(searchValue);
   const normalizedQuery = normalizeSearchText(deferredSearchValue);
   const isSearchResultsView = Boolean(normalizedQuery);
   const isSearchView = isSearchActive || isSearchResultsView;
+  const contentSpacingClass =
+    isSearchView && pathname === "/" ? "pt-24 pb-8" : "py-8";
 
   const searchableMixes = mixes.map((mix) => ({
     item: mix,
@@ -136,14 +174,10 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
     items: MixRecord[],
     options?: {
       className?: string;
+      cardLimits?: HomeSectionCardLimits;
       disableHoverRing?: boolean;
     },
   ) => {
-    const tabletPlaceholderCount = getPlaceholderCount(items.length, 4);
-    const desktopPlaceholderCount = getPlaceholderCount(items.length, 5);
-    const placeholderMediaType =
-      items[0]?.media_type === "video" ? "video" : "audio";
-
     return (
       <div
         className={
@@ -151,29 +185,31 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
           "grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6 xl:grid-cols-5"
         }
       >
-        {items.map((mix) => (
-          <MixCard
-            key={mix.id}
-            mix={mix}
-            disableHoverRing={options?.disableHoverRing}
-          />
-        ))}
+        {items.map((mix, index) => {
+          const itemClassName = getHomeSectionItemClassName(
+            index,
+            options?.cardLimits,
+          );
 
-        {Array.from({ length: tabletPlaceholderCount }, (_, index) => (
-          <MixCardPlaceholder
-            key={`tablet-placeholder-${items.length}-${index}`}
-            mediaType={placeholderMediaType}
-            className="hidden sm:block xl:hidden"
-          />
-        ))}
+          if (itemClassName) {
+            return (
+              <div key={mix.id} className={itemClassName}>
+                <MixCard
+                  mix={mix}
+                  disableHoverRing={options?.disableHoverRing}
+                />
+              </div>
+            );
+          }
 
-        {Array.from({ length: desktopPlaceholderCount }, (_, index) => (
-          <MixCardPlaceholder
-            key={`desktop-placeholder-${items.length}-${index}`}
-            mediaType={placeholderMediaType}
-            className="hidden xl:block"
-          />
-        ))}
+          return (
+            <MixCard
+              key={mix.id}
+              mix={mix}
+              disableHoverRing={options?.disableHoverRing}
+            />
+          );
+        })}
       </div>
     );
   };
@@ -181,11 +217,12 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
   const renderSectionMixes = (
     items: MixRecord[],
     mobileLayout: "grid" | "carousel" = "grid",
+    cardLimits?: HomeSectionCardLimits,
   ) => {
     const disableHoverRing = mobileLayout === "carousel";
 
     if (mobileLayout !== "carousel") {
-      return renderBalancedHomeGrid(items);
+      return renderBalancedHomeGrid(items, { cardLimits });
     }
 
     return (
@@ -208,6 +245,7 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
         </div>
         {renderBalancedHomeGrid(items, {
           className: "hidden sm:grid sm:grid-cols-4 sm:gap-6 xl:grid-cols-5",
+          cardLimits,
         })}
       </>
     );
@@ -217,7 +255,9 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
     <>
       {isSearchView ? null : <HomeHero />}
 
-      <div className="mx-auto flex w-full max-w-7xl flex-col px-4 py-8">
+      <div
+        className={`mx-auto flex w-full max-w-7xl flex-col px-4 ${contentSpacingClass}`}
+      >
         {isSearchResultsView ? (
           <p className="mb-4 text-sm font-medium text-muted-foreground">
             {resultCountLabel}
@@ -252,7 +292,11 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
                     ) : null}
                   </div>
 
-                  {renderSectionMixes(section.mixes, section.mobileLayout)}
+                  {renderSectionMixes(
+                    section.mixes,
+                    section.mobileLayout,
+                    homeSectionCardLimits[section.id],
+                  )}
                 </section>
               ))}
 
