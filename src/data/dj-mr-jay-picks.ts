@@ -8,5 +8,5 @@ export const DJ_MR_JAY_PICK_SLUGS = [
   "another-throwback-dance-vol-2",
   "bongo-love-classics",
   "new-jack-swing-reloaded",
-  "reggae-gold-part-1",
+  "reggae-gold-part-1",  
 ] as const;
