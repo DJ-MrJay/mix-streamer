@@ -1,5 +1,6 @@
 import { DJ_MR_JAY_PICK_SLUGS } from "@/data/dj-mr-jay-picks";
 import { getDisplayTrackInfo } from "@/lib/mix-display";
+import { deriveSeed, shuffleWithSeed } from "@/lib/mix-random";
 import { getMixListHref } from "@/lib/mix-routes";
 import type { MixRecord } from "@/types/mix";
 
@@ -13,7 +14,7 @@ export type HomeMixSection = {
 
 const LATEST_SECTION_LIMIT = 5;
 const HIP_HOP_AND_RNB_SECTION_LIMIT = 10;
-const SOUL_SECTION_LIMIT = 5;
+const SOUL_SECTION_LIMIT = 6;
 const VIDEO_SECTION_LIMIT = 10;
 const MIXUP_TITLE_PATTERN = /\bmixup\b/i;
 const TIMELESS_PARTY_ANTHEMS_TITLE_PATTERN = /\btimeless party anthems\b/i;
@@ -175,7 +176,16 @@ const isVideoMix = (mix: MixRecord) => mix.media_type === "video";
 
 const isAudioMix = (mix: MixRecord) => !isVideoMix(mix);
 
-export const getHomeMixSections = (mixes: MixRecord[]): HomeMixSection[] => {
+const randomizeSectionMixes = (
+  mixes: MixRecord[],
+  randomSeed: number,
+  sectionId: string,
+) => shuffleWithSeed(mixes, deriveSeed(randomSeed, sectionId));
+
+export const getHomeMixSections = (
+  mixes: MixRecord[],
+  randomSeed = 0,
+): HomeMixSection[] => {
   const sections: HomeMixSection[] = [];
   const usedMixIds = new Set<string>();
   const audioMixes = mixes.filter(isAudioMix);
@@ -196,7 +206,7 @@ export const getHomeMixSections = (mixes: MixRecord[]): HomeMixSection[] => {
     usedMixIds,
     id: "video-mixes",
     title: "Video mixes",
-    mixes: videoMixes,
+    mixes: randomizeSectionMixes(videoMixes, randomSeed, "video-mixes"),
     limit: VIDEO_SECTION_LIMIT,
     mobileLayout: "carousel",
     showAllHref: getMixListHref("video"),
@@ -207,7 +217,11 @@ export const getHomeMixSections = (mixes: MixRecord[]): HomeMixSection[] => {
     usedMixIds,
     id: "dj-mr-jay-picks",
     title: "Top DJ Mr. Jay picks",
-    mixes: excludeTributeMixes(getCuratedPickMixes(audioMixes)),
+    mixes: randomizeSectionMixes(
+      excludeTributeMixes(getCuratedPickMixes(audioMixes)),
+      randomSeed,
+      "dj-mr-jay-picks",
+    ),
     deduplicate: false,
     mobileLayout: "carousel",
   });
@@ -217,7 +231,11 @@ export const getHomeMixSections = (mixes: MixRecord[]): HomeMixSection[] => {
     usedMixIds,
     id: "soul-classics",
     title: "Soul classics",
-    mixes: excludeTributeMixes(audioMixes.filter(isSoulMix)),
+    mixes: randomizeSectionMixes(
+      excludeTributeMixes(audioMixes.filter(isSoulMix)),
+      randomSeed,
+      "soul-classics",
+    ),
     limit: SOUL_SECTION_LIMIT,
   });
 
@@ -237,7 +255,11 @@ export const getHomeMixSections = (mixes: MixRecord[]): HomeMixSection[] => {
     usedMixIds,
     id: "hip-hop-and-rnb",
     title: "Hip Hop & R&B",
-    mixes: excludeTributeMixes(audioMixes.filter(isHipHopOrRnBMix)),
+    mixes: randomizeSectionMixes(
+      excludeTributeMixes(audioMixes.filter(isHipHopOrRnBMix)),
+      randomSeed,
+      "hip-hop-and-rnb",
+    ),
     limit: HIP_HOP_AND_RNB_SECTION_LIMIT,
   });
 
@@ -246,7 +268,11 @@ export const getHomeMixSections = (mixes: MixRecord[]): HomeMixSection[] => {
     usedMixIds,
     id: "tributes",
     title: "Tribute mixes",
-    mixes: audioMixes.filter(isTributeMix),
+    mixes: randomizeSectionMixes(
+      audioMixes.filter(isTributeMix),
+      randomSeed,
+      "tributes",
+    ),
     mobileLayout: "carousel",
   });
 

@@ -4,5 +4,5 @@ import MixGrid from "@/components/mix/mix-grid";
 export default async function HomePage() {
   const mixes = await getMixes();
 
-  return <MixGrid mixes={mixes} />;
+  return <MixGrid mixes={mixes} randomSeed={Math.random()} />;
 }

@@ -7,7 +7,9 @@ import AppImage from "@/components/ui/app-image";
 import { useHomepageScroll } from "@/components/navigation/homepage-scroll-provider";
 import { usePlayer } from "@/hooks/use-player";
 import { useCast } from "@/hooks/use-cast";
+import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixHref } from "@/lib/mix-routes";
+import type { MixRecord } from "@/types/mix";
 import {
   Cast,
   Gauge,
@@ -23,6 +25,25 @@ import {
 } from "lucide-react";
 
 const PLAYBACK_RATES = [0.9, 0.95, 1, 1.05, 1.1];
+
+const normalizeGenre = (genre: string) => genre.trim().toLowerCase();
+
+const getPlayerTrack = (mix: MixRecord) => {
+  const trackInfo = getDisplayTrackInfo(mix);
+
+  return {
+    id: mix.id,
+    title: trackInfo.title,
+    drive_file_id: mix.drive_file_id,
+    slug: mix.slug,
+    media_type: mix.media_type ?? "audio",
+    cover_image_url: mix.cover_image_url ?? undefined,
+    artist: trackInfo.artist,
+    album: mix.album ?? null,
+    genre: mix.genre ?? null,
+    year: mix.year ?? null,
+  };
+};
 
 const shouldIgnorePlayerShortcut = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) {
@@ -40,7 +61,11 @@ const shouldIgnorePlayerShortcut = (target: EventTarget | null) => {
   );
 };
 
-export default function PlayerBar() {
+export default function PlayerBar({
+  availableMixes = [],
+}: {
+  availableMixes?: MixRecord[];
+}) {
   const pathname = usePathname();
   const { isHomepageScrolled, shouldRevealAtTop, shouldSlideIn } =
     useHomepageScroll();
@@ -52,6 +77,7 @@ export default function PlayerBar() {
     currentTrack,
     isPlaying,
     toggle,
+    setTrack,
     seek,
     currentTime,
     duration,
@@ -78,6 +104,49 @@ export default function PlayerBar() {
   const progressRef = useRef<HTMLDivElement>(null);
   const speedMenuRef = useRef<HTMLDivElement>(null);
   const hasPlayableTrack = Boolean(currentTrack && audio);
+
+  useEffect(() => {
+    if (!audio || !currentTrack || !availableMixes.length) {
+      return;
+    }
+
+    const currentGenres = new Set(
+      (currentTrack.genre ?? []).map(normalizeGenre).filter(Boolean),
+    );
+
+    if (!currentGenres.size) {
+      return;
+    }
+
+    const handleEnded = () => {
+      const eligibleMixes = availableMixes.filter((mix) => {
+        if (
+          mix.id === currentTrack.id ||
+          (mix.media_type ?? "audio") !== "audio"
+        ) {
+          return false;
+        }
+
+        return (mix.genre ?? [])
+          .map(normalizeGenre)
+          .some((genre) => currentGenres.has(genre));
+      });
+
+      if (!eligibleMixes.length) {
+        return;
+      }
+
+      const nextMix =
+        eligibleMixes[Math.floor(Math.random() * eligibleMixes.length)];
+
+      if (nextMix) {
+        void setTrack(getPlayerTrack(nextMix), { autoplay: true });
+      }
+    };
+
+    audio.addEventListener("ended", handleEnded);
+    return () => audio.removeEventListener("ended", handleEnded);
+  }, [audio, availableMixes, currentTrack, setTrack]);
 
   // Update volume when changed
   useEffect(() => {
@@ -563,7 +632,7 @@ export default function PlayerBar() {
                       >
                         <span>{rate}x</span>
                         {playbackRate === rate ? (
-                          <span className="text-primary" aria-hidden="true">
+                          <span className="text-logo-light-blue" aria-hidden="true">
                             •
                           </span>
                         ) : null}

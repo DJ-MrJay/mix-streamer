@@ -18,12 +18,14 @@ export default function MixCard({
   showMediaBadge = false,
   compact = false,
   smallCover = false,
+  squareVideoCover = false,
 }: {
   mix: MixRecord;
   disableHoverRing?: boolean;
   showMediaBadge?: boolean;
   compact?: boolean;
   smallCover?: boolean;
+  squareVideoCover?: boolean;
 }) {
   const router = useRouter();
   const { startRouteLoading } = useRouteLoading();
@@ -39,6 +41,8 @@ export default function MixCard({
   const trackInfo = getDisplayTrackInfo(mix);
   const mediaType = mix.media_type ?? "audio";
   const isVideo = mediaType === "video";
+  const artworkAspectClass =
+    isVideo && !squareVideoCover ? "aspect-video" : "aspect-square";
   const detailHref = getMixHref(mix);
   const playButtonLabel = isVideo
     ? `Watch ${trackInfo.title}`
@@ -129,9 +133,7 @@ export default function MixCard({
             smallCover ? "w-14 md:w-20" : "w-28 md:w-36"
           }`}
         >
-          <div
-            className="relative aspect-square overflow-hidden"
-          >
+          <div className={`relative ${artworkAspectClass} overflow-hidden`}>
             {mix.cover_image_url && !imageError ? (
               <AppImage
                 src={mix.cover_image_url}
@@ -175,7 +177,7 @@ export default function MixCard({
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="text-base font-semibold text-foreground">
+          <h3 className="truncate text-base font-semibold text-foreground">
             {detailHref ? (
               <Link
                 href={detailHref}
@@ -209,7 +211,7 @@ export default function MixCard({
     );
   }
 
-  const artworkWrapperClass = `relative aspect-square shrink-0 overflow-hidden ${smallCover ? "mx-auto w-1/2" : "w-full"}`;
+  const artworkWrapperClass = `relative ${artworkAspectClass} shrink-0 overflow-hidden ${smallCover ? "mx-auto w-1/2" : "w-full"}`;
 
   return (
     <div

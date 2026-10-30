@@ -121,7 +121,13 @@ const browseLinks = [
   },
 ] as const;
 
-export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
+export default function MixGrid({
+  mixes,
+  randomSeed = 0,
+}: {
+  mixes: MixRecord[];
+  randomSeed?: number;
+}) {
   const pathname = usePathname();
   const { searchValue, isSearchActive, tracklistsBySlug } = useTopBarSearch();
   const deferredSearchValue = useDeferredValue(searchValue);
@@ -160,12 +166,12 @@ export default function MixGrid({ mixes }: { mixes: MixRecord[] }) {
   const resultCountLabel = `${filteredMixes.length} mix${
     filteredMixes.length === 1 ? "" : "es"
   } found that match`;
-  const homeSections = getHomeMixSections(mixes);
+  const homeSections = getHomeMixSections(mixes, randomSeed);
 
   const renderMixGrid = (items: MixRecord[]) => (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6 xl:grid-cols-5">
       {items.map((mix) => (
-        <MixCard key={mix.id} mix={mix} showMediaBadge />
+        <MixCard key={mix.id} mix={mix} showMediaBadge squareVideoCover />
       ))}
     </div>
   );

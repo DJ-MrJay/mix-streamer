@@ -2,6 +2,7 @@ import { cache } from 'react'
 
 import { getDisplayTrackInfo } from '@/lib/mix-display'
 import { getMixMediaType } from '@/lib/mix-routes'
+import { shuffleWithSeed } from '@/lib/mix-random'
 import type { MixMediaType, MixRecord } from '@/types/mix'
 
 import {
@@ -104,7 +105,10 @@ export const getSimilarMixes = cache(
       (candidateMix) => candidateMix.id !== mix.id
     )
 
-    return sortMixesForSimilarRecommendation(candidates, mix).slice(0, 4)
+    const rankedCandidates = sortMixesForSimilarRecommendation(candidates, mix)
+    const recommendationPool = rankedCandidates.slice(0, 8)
+
+    return shuffleWithSeed(recommendationPool, Math.random()).slice(0, 4)
   }
 )
 

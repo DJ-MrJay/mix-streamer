@@ -41,7 +41,7 @@ export default function PlayerLayoutShell({
             <main className={`flex-1 ${mainPaddingClass}`}>{children}</main>
           </TopBarProvider>
           <SiteFooter />
-          {hidePlayerBar ? null : <PlayerBar />}
+          {hidePlayerBar ? null : <PlayerBar availableMixes={searchMixes} />}
         </HomepageScrollProvider>
       </div>
     </RouteLoadingProvider>
