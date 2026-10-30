@@ -13,6 +13,12 @@ type RemotePlaybackWithExtensions = RemotePlayback & {
   }) => void;
 };
 
+type CastStatus = {
+  mediaKey?: string;
+  isCasting: boolean;
+  available: boolean;
+};
+
 export function useCast({
   poster,
   title,
@@ -24,13 +30,13 @@ export function useCast({
   mediaRef: RefObject<HTMLMediaElement | null>;
   mediaKey?: string;
 }) {
-  const [isCasting, setIsCasting] = useState(false);
-  const [available, setAvailable] = useState(false);
+  const [status, setStatus] = useState<CastStatus>({
+    mediaKey,
+    isCasting: false,
+    available: false,
+  });
 
   useEffect(() => {
-    setIsCasting(false);
-    setAvailable(false);
-
     const media = mediaRef.current;
     if (!media || !("remote" in media)) return;
     const remote = media.remote as RemotePlaybackWithExtensions;
@@ -41,10 +47,19 @@ export function useCast({
       return;
     }
 
-    const sync = () => setIsCasting(remote.state === "connected");
+    const sync = () => {
+      setStatus((current) => ({
+        mediaKey,
+        isCasting: remote.state === "connected",
+        available: current.mediaKey === mediaKey ? current.available : false,
+      }));
+    };
     const handleAvailability = (isAvailable: boolean) => {
-      setAvailable(isAvailable);
-      sync();
+      setStatus({
+        mediaKey,
+        isCasting: remote.state === "connected",
+        available: isAvailable,
+      });
     };
 
     sync();
@@ -53,7 +68,13 @@ export function useCast({
     remote.addEventListener("disconnect", sync);
     remote
       .watchAvailability(handleAvailability)
-      .catch(() => setAvailable(false));
+      .catch(() => {
+        setStatus((current) =>
+          current.mediaKey === mediaKey
+            ? { ...current, available: false }
+            : current,
+        );
+      });
 
     return () => {
       remote.removeEventListener("connecting", sync);
@@ -65,6 +86,13 @@ export function useCast({
       }
     };
   }, [mediaKey, mediaRef]);
+
+  const currentStatus =
+    status.mediaKey === mediaKey
+      ? status
+      : { isCasting: false, available: false };
+  const isCasting = Boolean(mediaKey && currentStatus.isCasting);
+  const available = Boolean(mediaKey && currentStatus.available);
 
   const toggleCast = useCallback(async () => {
     const media = mediaRef.current;

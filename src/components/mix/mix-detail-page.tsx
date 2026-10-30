@@ -25,7 +25,7 @@ import {
 import { toAbsoluteUrl } from "@/lib/site-url";
 import { getTracklistForMix } from "@/lib/tracklists";
 import type { MixMediaType } from "@/types/mix";
-import { Download, ListOrdered } from "lucide-react";
+import { Download } from "lucide-react";
 
 const defaultShareImage = toAbsoluteUrl("/android-chrome-512x512.png");
 
