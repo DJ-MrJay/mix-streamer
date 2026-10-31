@@ -386,7 +386,7 @@ export default function PlayerBar({
           >
             <div className="absolute inset-x-0 top-0 h-1 bg-muted">
               <div
-                className="h-full rounded-r-full bg-gradient-to-r from-logo-light-blue to-logo-dark-blue transition-[filter] group-hover:brightness-110"
+                className="h-full rounded-r-full bg-gradient-to-r from-my-light-blue to-my-dark-blue transition-[filter] group-hover:brightness-110"
                 style={{ width: `${progressPercentage}%` }}
               />
               <div
@@ -636,7 +636,7 @@ export default function PlayerBar({
                         <span>{rate}x</span>
                         {playbackRate === rate ? (
                           <span
-                            className="text-logo-light-blue"
+                            className="text-my-light-blue"
                             aria-hidden="true"
                           >
                             •

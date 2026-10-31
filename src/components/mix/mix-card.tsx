@@ -163,7 +163,7 @@ export default function MixCard({
               type="button"
               className="absolute inset-0 flex items-center justify-center"
             >
-              <div className="rounded-full bg-primary/95 p-2 text-primary-foreground">
+              <div className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/85 text-my-light-blue">
                 {isCurrentlyLoading ? (
                   <Loader2 size={18} className="animate-spin" />
                 ) : isCurrentlyPlaying && !isVideo ? (
@@ -256,13 +256,13 @@ export default function MixCard({
             type="button"
             className="absolute inset-0 flex items-center justify-center opacity-100 transition-all duration-300 md:opacity-0 md:group-hover:opacity-100"
           >
-            <div className="rounded-full bg-primary/95 p-3 text-primary-foreground shadow-2xl transition-transform md:group-hover:scale-110">
+            <div className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-white/85 text-my-light-blue shadow-2xl transition-transform md:group-hover:scale-110">
               {isCurrentlyLoading ? (
                 <Loader2 size={28} className="animate-spin" />
               ) : isCurrentlyPlaying && !isVideo ? (
                 <Pause size={28} fill="currentColor" />
               ) : (
-                <Play size={28} fill="currentColor" className="ml-1" />
+                <Play size={28} fill="currentColor" className="ml-0" />
               )}
             </div>
           </button>

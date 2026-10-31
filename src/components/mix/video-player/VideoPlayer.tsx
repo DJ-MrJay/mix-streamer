@@ -326,7 +326,7 @@ export function VideoPlayer({
                 ? "opacity-100"
                 : "pointer-events-none opacity-0"
           } ${
-            !state.isPlaying ? "bg-[var(--logo-light-blue)]" : "bg-[var(--logo-light-blue)]"
+            !state.isPlaying ? "bg-[var(--my-light-blue)]" : "bg-[var(--my-light-blue)]"
           }`}
           aria-label={state.isPlaying ? "Pause video" : "Play video"}
         >

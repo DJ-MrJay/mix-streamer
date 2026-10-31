@@ -214,7 +214,7 @@ export function PlayerControls({
               }}
             />
             <div
-              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-logo-light-blue to-logo-dark-blue transition-[filter] group-hover/seek:brightness-110"
+              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-my-light-blue to-my-dark-blue transition-[filter] group-hover/seek:brightness-110"
               style={{
                 width: `${state.duration ? (state.currentTime / state.duration) * 100 : 0}%`,
               }}
