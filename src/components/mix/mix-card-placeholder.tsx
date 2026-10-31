@@ -23,7 +23,7 @@ export default function MixCardPlaceholder({
         <div className="absolute inset-0 bg-gradient-to-br from-muted/70 to-card/30" />
         <div className="absolute inset-0 flex items-center justify-center">
           <AppImage
-            src="/djmrjay-logo-dark.svg"
+            src="/djmrjay-logo.svg"
             alt=""
             width={72}
             height={72}

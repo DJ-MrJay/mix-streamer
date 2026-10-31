@@ -2,7 +2,7 @@
 
 <div align="center">
 
-  <img src="public/djmrjay-logo-dark.svg" alt="DJ Mr. Jay Mixtapes logo" width="140" height="auto" />
+  <img src="public/djmrjay-logo.svg" alt="DJ Mr. Jay Mixtapes logo" width="140" height="auto" />
   <br/>
 
   # Mix Streamer

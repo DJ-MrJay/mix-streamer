@@ -248,7 +248,7 @@ export default function TopBar({
               className={`relative flex size-11 items-center justify-center overflow-hidden sm:size-14`}
             >
               <AppImage
-                src="/djmrjay-logo-dark.svg"
+                src="/djmrjay-logo.svg"
                 alt=""
                 width={44}
                 height={44}

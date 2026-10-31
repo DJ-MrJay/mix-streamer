@@ -20,7 +20,7 @@ export default function MixRouteLoader({ className }: MixRouteLoaderProps) {
         <div className="absolute inset-0 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
         <div className="relative flex size-16 items-center justify-center rounded-full bg-background/65 shadow-[0_0_0_1px_rgba(255,255,255,0.08)] backdrop-blur-sm">
           <AppImage
-            src="/djmrjay-logo-dark.svg"
+            src="/djmrjay-logo.svg"
             alt=""
             width={44}
             height={44}
