@@ -386,7 +386,7 @@ export default function PlayerBar({
           >
             <div className="absolute inset-x-0 top-0 h-1 bg-muted">
               <div
-                className="h-full rounded-r-full bg-gradient-to-r from-my-light-blue to-my-dark-blue transition-[filter] group-hover:brightness-110"
+                className="h-full rounded-r-full bg-gradient-to-r from-my-dark-blue to-my-light-blue transition-[filter] group-hover:brightness-110"
                 style={{ width: `${progressPercentage}%` }}
               />
               <div
