@@ -202,7 +202,11 @@ export default function TopBar({
   };
 
   const searchInputClassName =
-    "h-10 rounded-full border-2 bg-card/75 pr-10 pl-11 text-foreground backdrop-blur-sm placeholder:text-muted-foreground focus-visible:ring-ring/0";
+    "h-10 rounded-full border-2 bg-card/75 pr-10 pl-4 text-foreground backdrop-blur-sm placeholder:text-muted-foreground focus-visible:ring-ring/0";
+  const desktopSearchWrapperClassName =
+    "relative h-10 transition-[width] duration-200 ease-out";
+  const desktopSearchExpansionClassName =
+    "relative overflow-hidden transition-[width,opacity] duration-200 ease-out data-[state=closed]:pointer-events-none data-[state=closed]:w-0 data-[state=closed]:opacity-0 data-[state=open]:w-full data-[state=open]:opacity-100";
   const mobileSearchExpansionClassName =
     "relative overflow-hidden transition-[width,opacity] duration-200 ease-out data-[state=closed]:pointer-events-none data-[state=closed]:w-0 data-[state=closed]:opacity-0 data-[state=open]:w-[min(16rem,calc(100vw-12rem))] data-[state=open]:opacity-100";
   const mobileSearchWrapperClassName =
@@ -264,42 +268,57 @@ export default function TopBar({
                 <div className="hidden items-center justify-end gap-2 sm:flex">
                   <div
                     data-state={isDesktopSearchOpen ? "open" : "closed"}
-                    aria-hidden={!isDesktopSearchOpen}
-                    className="relative overflow-hidden transition-[width,opacity] duration-200 ease-out data-[state=closed]:pointer-events-none data-[state=closed]:w-0 data-[state=closed]:opacity-0 data-[state=open]:w-[min(24rem,calc(100vw-8rem))] data-[state=open]:opacity-100"
+                    className={`${desktopSearchWrapperClassName} ${
+                      isDesktopSearchOpen
+                        ? "w-[min(24rem,calc(100vw-8rem))]"
+                        : "w-10"
+                    }`}
                   >
-                    <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      ref={desktopSearchRef}
-                      value={searchValue}
-                      onChange={(event) =>
-                        onSearchValueChange?.(event.target.value)
-                      }
-                      onKeyDown={handleSearchInputKeyDown}
-                      placeholder="Search title, artist, or genre"
-                      className={searchInputClassName}
-                      aria-label="Search mixes"
-                      tabIndex={isDesktopSearchOpen ? 0 : -1}
-                    />
+                    <div
+                      data-state={isDesktopSearchOpen ? "open" : "closed"}
+                      aria-hidden={!isDesktopSearchOpen}
+                      className={`${desktopSearchExpansionClassName} absolute top-0 right-0 h-full`}
+                    >
+                      <Input
+                        ref={desktopSearchRef}
+                        value={searchValue}
+                        onChange={(event) =>
+                          onSearchValueChange?.(event.target.value)
+                        }
+                        onKeyDown={handleSearchInputKeyDown}
+                        placeholder="Search title, artist, or genre"
+                        className={searchInputClassName}
+                        aria-label="Search mixes"
+                        tabIndex={isDesktopSearchOpen ? 0 : -1}
+                      />
+                      <button
+                        type="button"
+                        aria-label={
+                          searchValue ? "Clear search" : "Close search"
+                        }
+                        onClick={handleSearchDismiss}
+                        className="absolute top-1/2 right-3 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted/70 hover:text-foreground"
+                        tabIndex={isDesktopSearchOpen ? 0 : -1}
+                      >
+                        <X className="size-4" />
+                      </button>
+                    </div>
+
                     <button
                       type="button"
-                      aria-label={searchValue ? "Clear search" : "Close search"}
-                      onClick={handleSearchDismiss}
-                      className="absolute top-1/2 right-3 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted/70 hover:text-foreground"
-                      tabIndex={isDesktopSearchOpen ? 0 : -1}
+                      className={`absolute inset-0 rounded-full p-2 transition-all ${transparentControlClass} ${
+                        isDesktopSearchOpen
+                          ? "pointer-events-none opacity-0"
+                          : "opacity-100"
+                      }`}
+                      onClick={handleSearchButtonClick}
+                      aria-label="Search mixes"
+                      aria-expanded={isDesktopSearchOpen}
+                      tabIndex={isDesktopSearchOpen ? -1 : 0}
                     >
-                      <X className="size-4" />
+                      <Search className="size-6 text-foreground" />
                     </button>
                   </div>
-
-                  <button
-                    type="button"
-                    className={`rounded-full p-2 transition-colors ${transparentControlClass}`}
-                    onClick={handleSearchButtonClick}
-                    aria-label="Search mixes"
-                    aria-expanded={isDesktopSearchOpen}
-                  >
-                    <Search className="size-6 text-foreground" />
-                  </button>
                 </div>
 
                 <div
@@ -316,7 +335,6 @@ export default function TopBar({
                     aria-hidden={!isMobileSearchOpen}
                     className={`${mobileSearchExpansionClassName} absolute top-0 right-0 h-full data-[state=open]:w-full`}
                   >
-                    <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       ref={mobileSearchRef}
                       value={searchValue}
