@@ -15,16 +15,52 @@ import {
   Gauge,
   Loader2,
   Music2,
-  Pause,
-  Play,
-  RotateCcw,
-  RotateCw,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
 
 const PLAYBACK_RATES = [0.9, 0.95, 1, 1.05, 1.1];
+
+type AudioControlIconName = "play" | "pause" | "forward" | "replay";
+
+const AUDIO_CONTROL_ICON_URLS: Record<AudioControlIconName, string> = {
+  play: "/icons/play-custom.svg",
+  pause: "/icons/pause-custom.svg",
+  forward: "/icons/forward-10-custom.svg",
+  replay: "/icons/replay-10-custom.svg",
+};
+
+function AudioControlIcon({
+  name,
+  size,
+  className,
+}: {
+  name: AudioControlIconName;
+  size: number;
+  className?: string;
+}) {
+  const iconUrl = AUDIO_CONTROL_ICON_URLS[name];
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`block shrink-0 bg-current ${className ?? ""}`}
+      style={{
+        width: size,
+        height: size,
+        maskImage: `url(${iconUrl})`,
+        maskPosition: "center",
+        maskRepeat: "no-repeat",
+        maskSize: "contain",
+        WebkitMaskImage: `url(${iconUrl})`,
+        WebkitMaskPosition: "center",
+        WebkitMaskRepeat: "no-repeat",
+        WebkitMaskSize: "contain",
+      }}
+    />
+  );
+}
 
 const normalizeGenre = (genre: string) => genre.trim().toLowerCase();
 
@@ -419,9 +455,9 @@ export default function PlayerBar({
                 {isLoading ? (
                   <Loader2 size={20} className="animate-spin" />
                 ) : isPlaying ? (
-                  <Pause size={20} fill="currentColor" />
+                  <AudioControlIcon name="pause" size={20} />
                 ) : (
-                  <Play size={20} fill="currentColor" className="ml-0.5" />
+                  <AudioControlIcon name="play" size={20} className="ml-0.5" />
                 )}
               </button>
 
@@ -507,7 +543,11 @@ export default function PlayerBar({
                 className="flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
                 aria-label="Skip back 10 seconds"
               >
-                <RotateCcw size={18} />
+                <AudioControlIcon
+                  name="replay"
+                  size={18}
+                  className="sm:size-6! lg:size-7!"
+                />
               </button>
 
               {/* Centered play/pause - hidden on mobile (mobile one is on the left) */}
@@ -527,9 +567,9 @@ export default function PlayerBar({
                 {isLoading ? (
                   <Loader2 size={20} className="animate-spin" />
                 ) : isPlaying ? (
-                  <Pause size={20} fill="currentColor" />
+                  <AudioControlIcon name="pause" size={20} />
                 ) : (
-                  <Play size={20} fill="currentColor" className="ml-0.5" />
+                  <AudioControlIcon name="play" size={20} className="ml-0.5" />
                 )}
               </button>
 
@@ -540,13 +580,17 @@ export default function PlayerBar({
                 className="flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
                 aria-label="Skip forward 10 seconds"
               >
-                <RotateCw size={18} />
+                <AudioControlIcon
+                  name="forward"
+                  size={18}
+                  className="sm:size-6! lg:size-7!"
+                />
               </button>
             </div>
 
-            <div className="flex min-w-0 items-center justify-self-end gap-2">
+            <div className="flex min-w-0 items-center justify-self-end gap-1">
               <div
-                className={`hidden shrink-0 px-0 text-sm tabular-nums sm:mr-2 sm:block ${
+                className={`hidden shrink-0 px-0 text-sm tabular-nums sm:mr-3 sm:block ${
                   hasPlayableTrack
                     ? "text-foreground/80"
                     : "text-muted-foreground/60"

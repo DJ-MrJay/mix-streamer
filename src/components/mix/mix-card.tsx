@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Play, Pause, Music, Loader2, Video } from "lucide-react";
+import { Play, Music, Loader2, Video } from "lucide-react";
 
 import { useRouteLoading } from "@/components/navigation/route-loading-provider";
 import { usePlayer } from "@/hooks/use-player";
@@ -11,6 +11,42 @@ import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixHref } from "@/lib/mix-routes";
 import type { MixRecord } from "@/types/mix";
 import AppImage from "@/components/ui/app-image";
+
+type AudioCardIconName = "play" | "pause";
+
+const AUDIO_CARD_ICON_URLS: Record<AudioCardIconName, string> = {
+  play: "/icons/play-custom.svg",
+  pause: "/icons/pause-custom.svg",
+};
+
+function AudioCardIcon({
+  name,
+  size,
+}: {
+  name: AudioCardIconName;
+  size: number;
+}) {
+  const iconUrl = AUDIO_CARD_ICON_URLS[name];
+
+  return (
+    <span
+      aria-hidden="true"
+      className="block shrink-0 bg-current"
+      style={{
+        width: size,
+        height: size,
+        maskImage: `url(${iconUrl})`,
+        maskPosition: "center",
+        maskRepeat: "no-repeat",
+        maskSize: "contain",
+        WebkitMaskImage: `url(${iconUrl})`,
+        WebkitMaskPosition: "center",
+        WebkitMaskRepeat: "no-repeat",
+        WebkitMaskSize: "contain",
+      }}
+    />
+  );
+}
 
 export default function MixCard({
   mix,
@@ -167,9 +203,9 @@ export default function MixCard({
                 {isCurrentlyLoading ? (
                   <Loader2 size={18} className="animate-spin" />
                 ) : isCurrentlyPlaying && !isVideo ? (
-                  <Pause size={18} fill="currentColor" />
+                  <AudioCardIcon name="pause" size={18} />
                 ) : (
-                  <Play size={18} fill="currentColor" className="ml-0" />
+                  <AudioCardIcon name="play" size={18} />
                 )}
               </div>
             </button>
@@ -260,9 +296,9 @@ export default function MixCard({
               {isCurrentlyLoading ? (
                 <Loader2 size={28} className="animate-spin" />
               ) : isCurrentlyPlaying && !isVideo ? (
-                <Pause size={28} fill="currentColor" />
+                <AudioCardIcon name="pause" size={28} />
               ) : (
-                <Play size={28} fill="currentColor" className="ml-0" />
+                <AudioCardIcon name="play" size={28} />
               )}
             </div>
           </button>
