@@ -117,6 +117,8 @@ export default function PlayerBar({
     toggle,
     setTrack,
     seek,
+    setAudioVolume,
+    setAudioPlaybackRate,
     currentTime,
     duration,
     isLoading,
@@ -200,15 +202,15 @@ export default function PlayerBar({
     if (!audio) {
       return;
     }
-    audio.volume = isMuted ? 0 : volume;
-  }, [audio, currentTrack?.id, volume, isMuted]);
+    setAudioVolume(isMuted ? 0 : volume);
+  }, [audio, currentTrack?.id, volume, isMuted, setAudioVolume]);
 
   useEffect(() => {
     if (!audio) {
       return;
     }
-    audio.playbackRate = playbackRate;
-  }, [audio, playbackRate]);
+    setAudioPlaybackRate(playbackRate);
+  }, [audio, playbackRate, setAudioPlaybackRate]);
 
   useEffect(() => {
     if (!isSpeedMenuOpen) {

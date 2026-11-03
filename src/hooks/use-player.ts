@@ -43,6 +43,8 @@ interface PlayerState {
   setTrack: (track: PlayerTrack, options?: SetTrackOptions) => Promise<void>
   toggle: () => Promise<void>
   seek: (time: number) => void
+  setAudioVolume: (volume: number) => void
+  setAudioPlaybackRate: (playbackRate: number) => void
   play: () => Promise<void>
   pause: () => void
   stop: () => void
@@ -555,6 +557,26 @@ export const usePlayer = create<PlayerState>((set, get) => {
       audio.currentTime = nextTime
       set({ currentTime: nextTime })
       persistPlayerSession()
+    },
+
+    setAudioVolume: (volume) => {
+      const { audio } = get()
+
+      if (!audio) {
+        return
+      }
+
+      audio.volume = volume
+    },
+
+    setAudioPlaybackRate: (playbackRate) => {
+      const { audio } = get()
+
+      if (!audio) {
+        return
+      }
+
+      audio.playbackRate = playbackRate
     },
 
     hidePlayerBar: () => {
