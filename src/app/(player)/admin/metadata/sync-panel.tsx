@@ -6,7 +6,7 @@ import {
   CheckCircleIcon,
   CloudArrowDownIcon,
   FolderPlusIcon,
-  ArrowClockwiseIcon,
+  ArrowsClockwiseIcon,
   ShieldCheckIcon,
 } from '@phosphor-icons/react'
 
@@ -357,7 +357,7 @@ export default function MetadataSyncPanel({
           <Card className="rounded-3xl border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
             <CardHeader className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <ArrowClockwiseIcon className="size-4 text-primary" />
+                <ArrowsClockwiseIcon className="size-4 text-primary" />
                 <span>Metadata backfill</span>
               </div>
               <CardDescription className="text-sm text-muted-foreground">
