@@ -3,7 +3,12 @@
 import Fuse from "fuse.js";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Music, SearchX, TvMinimalPlay } from "lucide-react";
+import {
+  ArrowRightIcon,
+  MusicNotesSimpleIcon,
+  MagnifyingGlassIcon,
+  VideoIcon,
+} from "@phosphor-icons/react";
 import { useDeferredValue } from "react";
 
 import MixCard from "@/components/mix/mix-card";
@@ -112,12 +117,12 @@ const browseLinks = [
   {
     href: getMixListHref("audio"),
     title: "Browse all audio mixes",
-    icon: Music,
+    icon: MusicNotesSimpleIcon,
   },
   {
     href: getMixListHref("video"),
     title: "Browse all video mixes",
-    icon: TvMinimalPlay,
+    icon: VideoIcon,
   },
 ] as const;
 
@@ -332,7 +337,7 @@ export default function MixGrid({
                             {link.title}
                           </span>
                         </span>
-                        <ArrowRight className="size-5 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
+                        <ArrowRightIcon className="size-5 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
                       </Link>
                     );
                   })}
@@ -343,7 +348,7 @@ export default function MixGrid({
         ) : (
           <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl bg-card/80 px-6 text-center shadow-[0_24px_48px_rgba(0,0,0,0.18)]">
             <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <SearchX className="size-6" />
+              <MagnifyingGlassIcon className="size-6" />
             </div>
             <h2 className="text-lg font-semibold text-foreground">
               No mixes found

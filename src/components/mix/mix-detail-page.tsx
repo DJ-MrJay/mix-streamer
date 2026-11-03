@@ -25,7 +25,7 @@ import {
 import { toAbsoluteUrl } from "@/lib/site-url";
 import { getTracklistForMix } from "@/lib/tracklists";
 import type { MixMediaType } from "@/types/mix";
-import { Download } from "lucide-react";
+import { CloudArrowDownIcon } from "@phosphor-icons/react/ssr";
 
 const defaultShareImage = toAbsoluteUrl("/android-chrome-512x512.png");
 
@@ -280,7 +280,7 @@ export default async function MixDetailPage({
                   aria-label={`Download ${trackInfo.title}`}
                   className="inline-flex items-center gap-2 rounded-sm bg-card p-2 text-sm font-medium text-foreground transition hover:bg-muted sm:px-6"
                 >
-                  <Download className="size-5" />
+                  <CloudArrowDownIcon className="size-5" />
                   <span className="hidden sm:inline">Download</span>
                 </a>
                 <ShareButton title={trackInfo.title} mediaType={mediaType} />

@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { LoaderCircle, Pause, Play, RotateCcw } from "lucide-react";
+import {
+  CircleNotchIcon,
+  PauseIcon,
+  PlayIcon,
+  ArrowCounterClockwiseIcon,
+} from "@phosphor-icons/react";
 
 import { usePlayer } from "@/hooks/use-player";
 import {
@@ -290,7 +295,7 @@ export function VideoPlayer({
       />
       {!ready && !state.error && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-          <LoaderCircle
+          <CircleNotchIcon
             className="animate-spin text-white/80"
             aria-label="Loading video"
           />
@@ -304,7 +309,7 @@ export function VideoPlayer({
             onClick={retry}
             className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-black"
           >
-            <RotateCcw size={16} /> Retry
+            <ArrowCounterClockwiseIcon size={16} /> Retry
           </button>
         </div>
       )}
@@ -331,15 +336,15 @@ export function VideoPlayer({
           aria-label={state.isPlaying ? "Pause video" : "Play video"}
         >
           {state.isPlaying ? (
-            <Pause fill="currentColor" size={28} />
+            <PauseIcon weight="fill" size={28} />
           ) : (
-            <Play fill="currentColor" size={28} />
+            <PlayIcon weight="fill" size={28} />
           )}
         </button>
       )}
       {state.isBuffering && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <LoaderCircle
+          <CircleNotchIcon
             className="animate-spin text-white"
             aria-label="Buffering"
           />

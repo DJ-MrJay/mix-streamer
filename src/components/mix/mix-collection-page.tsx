@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ArrowUpDown } from "lucide-react";
+import { CheckIcon, ArrowsDownUpIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import MixCard from "@/components/mix/mix-card";
@@ -264,7 +264,7 @@ export default function MixCollectionPage({
               className="rounded-full bg-muted/50 p-2 transition-colors hover:bg-muted"
               onClick={() => setIsSortMenuOpen((currentState) => !currentState)}
             >
-              <ArrowUpDown className="size-6 text-foreground" />
+              <ArrowsDownUpIcon className="size-6 text-foreground" />
             </button>
 
             {isSortMenuOpen ? (
@@ -296,7 +296,7 @@ export default function MixCollectionPage({
                     >
                       <span className="flex w-4 justify-center text-foreground">
                         {sortKey === option.key ? (
-                          <Check className="size-4" />
+                          <CheckIcon className="size-4" />
                         ) : null}
                       </span>
                       <span>{option.label}</span>

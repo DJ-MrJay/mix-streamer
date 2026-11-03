@@ -2,13 +2,13 @@
 
 import { useActionState } from 'react'
 import {
-  AlertTriangle,
-  CheckCircle2,
-  CloudDownload,
-  FolderPlus,
-  RefreshCw,
-  ShieldCheck,
-} from 'lucide-react'
+  WarningIcon,
+  CheckCircleIcon,
+  CloudArrowDownIcon,
+  FolderPlusIcon,
+  ArrowClockwiseIcon,
+  ShieldCheckIcon,
+} from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -70,7 +70,7 @@ export default function MetadataSyncPanel({
       <Card className="rounded-3xl border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
         <CardHeader className="space-y-3">
           <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
-            <ShieldCheck className="size-4" />
+            <ShieldCheckIcon className="size-4" />
             <span>Admin</span>
           </div>
 
@@ -115,7 +115,7 @@ export default function MetadataSyncPanel({
         <Card className="rounded-3xl border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
           <CardHeader className="space-y-2">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <FolderPlus className="size-4 text-primary" />
+              <FolderPlusIcon className="size-4 text-primary" />
               <span>Import new Drive mixes</span>
             </div>
             <CardDescription className="text-sm text-muted-foreground">
@@ -195,9 +195,9 @@ export default function MetadataSyncPanel({
               >
                 <div className="flex items-start gap-3">
                   {importState.status === 'error' ? (
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                    <WarningIcon className="mt-0.5 size-4 shrink-0" />
                   ) : (
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+                    <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-emerald-500" />
                   )}
 
                   <div className="min-w-0 flex-1 space-y-3">
@@ -357,7 +357,7 @@ export default function MetadataSyncPanel({
           <Card className="rounded-3xl border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
             <CardHeader className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <RefreshCw className="size-4 text-primary" />
+                <ArrowClockwiseIcon className="size-4 text-primary" />
                 <span>Metadata backfill</span>
               </div>
               <CardDescription className="text-sm text-muted-foreground">
@@ -449,7 +449,7 @@ export default function MetadataSyncPanel({
           <Card className="rounded-3xl border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
             <CardHeader className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <CloudDownload className="size-4 text-primary" />
+                <CloudArrowDownIcon className="size-4 text-primary" />
                 <span>Importer behavior</span>
               </div>
             </CardHeader>

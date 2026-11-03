@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Headphones, SquarePlay } from "lucide-react";
+import { HeadphonesIcon, VideoIcon } from "@phosphor-icons/react";
 import { useRouteLoading } from "@/components/navigation/route-loading-provider";
 import { cn } from "@/lib/utils";
 import type { MixMediaType } from "@/types/mix";
@@ -10,19 +10,19 @@ const versionOptions = [
   {
     mediaType: "audio",
     label: "Audio",
-    icon: Headphones,
+    icon: HeadphonesIcon,
     loadingDescription: "Opening audio mix...",
   },
   {
     mediaType: "video",
     label: "Video",
-    icon: SquarePlay,
+    icon: VideoIcon,
     loadingDescription: "Opening video mix...",
   },
 ] as const satisfies Array<{
   mediaType: MixMediaType;
   label: string;
-  icon: typeof Headphones;
+  icon: typeof HeadphonesIcon;
   loadingDescription: string;
 }>;
 

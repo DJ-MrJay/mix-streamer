@@ -10,7 +10,12 @@ import {
   useState,
   type RefObject,
 } from "react";
-import { Moon, Search, SunMedium, X } from "lucide-react";
+import {
+  MoonStarsIcon,
+  MagnifyingGlassIcon,
+  SunIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 
 import AppImage from "@/components/ui/app-image";
 import { Input } from "@/components/ui/input";
@@ -300,7 +305,7 @@ export default function TopBar({
                         className="absolute top-1/2 right-3 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted/70 hover:text-foreground"
                         tabIndex={isDesktopSearchOpen ? 0 : -1}
                       >
-                        <X className="size-4" />
+                        <XIcon className="size-4" />
                       </button>
                     </div>
 
@@ -316,7 +321,7 @@ export default function TopBar({
                       aria-expanded={isDesktopSearchOpen}
                       tabIndex={isDesktopSearchOpen ? -1 : 0}
                     >
-                      <Search className="size-6 text-foreground" />
+                      <MagnifyingGlassIcon className="size-6 text-foreground" />
                     </button>
                   </div>
                 </div>
@@ -354,7 +359,7 @@ export default function TopBar({
                       className="absolute top-1/2 right-3 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted/70 hover:text-foreground"
                       tabIndex={isMobileSearchOpen ? 0 : -1}
                     >
-                      <X className="size-4" />
+                      <XIcon className="size-4" />
                     </button>
                   </div>
 
@@ -371,7 +376,7 @@ export default function TopBar({
                     aria-expanded={isMobileSearchOpen}
                     tabIndex={isMobileSearchOpen ? -1 : 0}
                   >
-                    <Search className="size-6 text-foreground" />
+                    <MagnifyingGlassIcon className="size-6 text-foreground" />
                   </button>
                 </div>
               </div>
@@ -383,8 +388,8 @@ export default function TopBar({
               className={`rounded-full p-2 transition-colors ${transparentControlClass}`}
               aria-label={isMounted ? themeToggleLabel : "Toggle theme"}
             >
-              <SunMedium className="hidden size-6 dark:block text-foreground" />
-              <Moon className="size-6 dark:hidden text-foreground" />
+              <SunIcon className="hidden size-6 dark:block text-foreground" />
+              <MoonStarsIcon className="size-6 dark:hidden text-foreground" />
             </button>
           </div>
         </div>

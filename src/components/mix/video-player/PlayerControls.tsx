@@ -2,18 +2,18 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import {
-  Cast,
-  Check,
-  Gauge,
-  Maximize,
-  Minimize,
-  Pause,
-  PictureInPicture2,
-  Play,
-  Settings,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+  ScreencastIcon,
+  CheckIcon,
+  SpeedometerIcon,
+  ArrowsOutIcon,
+  ArrowsInIcon,
+  PauseIcon,
+  PictureInPictureIcon,
+  PlayIcon,
+  GearIcon,
+  SpeakerHighIcon,
+  SpeakerSlashIcon,
+} from "@phosphor-icons/react";
 
 import { formatTime } from "./player-utils";
 import type { QualityLevel, VideoPlayerState } from "./types";
@@ -232,7 +232,7 @@ export function PlayerControls({
             aria-label={state.isPlaying ? "Pause" : "Play"}
             aria-pressed={state.isPlaying}
           >
-            {state.isPlaying ? <Pause size={20} /> : <Play size={20} />}
+            {state.isPlaying ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
           </button>
         )}
         {!isMobile && (
@@ -244,9 +244,9 @@ export function PlayerControls({
               aria-label={state.isMuted ? "Unmute" : "Mute"}
             >
               {state.isMuted || state.volume === 0 ? (
-                <VolumeX size={20} />
+                <SpeakerSlashIcon size={20} />
               ) : (
-                <Volume2 size={20} />
+                <SpeakerHighIcon size={20} />
               )}
             </button>
             <input
@@ -273,7 +273,7 @@ export function PlayerControls({
           aria-label="Settings"
           aria-expanded={menu === "settings"}
         >
-          <Settings size={19} />
+          <GearIcon size={19} />
         </button>
         <button
           type="button"
@@ -281,7 +281,7 @@ export function PlayerControls({
           className="hidden rounded p-2 hover:bg-white/15 md:block"
           aria-label="Picture in picture"
         >
-          <PictureInPicture2 size={19} />
+          <PictureInPictureIcon size={19} />
         </button>
         <button
           type="button"
@@ -289,7 +289,7 @@ export function PlayerControls({
           className={`rounded p-2 hover:bg-white/15 ${isCasting ? "text-red-400" : ""}`}
           aria-label={isCasting ? "Stop casting" : "Cast video"}
         >
-          <Cast size={19} />
+          <ScreencastIcon size={19} />
         </button>
         <button
           type="button"
@@ -297,7 +297,7 @@ export function PlayerControls({
           className="rounded p-2 hover:bg-white/15"
           aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
         >
-          {isFullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
+          {isFullscreen ? <ArrowsInIcon size={19} /> : <ArrowsOutIcon size={19} />}
         </button>
       </div>
       {menu && (
@@ -385,7 +385,7 @@ function ChoiceMenu({
         onClick={onBack}
         className="mb-1 flex w-full items-center gap-2 border-b border-white/10 px-3 py-2 text-left font-semibold"
       >
-        <Gauge size={15} /> {title}
+        <SpeedometerIcon size={15} /> {title}
       </button>
       {options.map((option) => (
         <button
@@ -395,7 +395,7 @@ function ChoiceMenu({
           className="flex w-full items-center justify-between rounded px-3 py-2 text-left hover:bg-white/10"
         >
           {option.label}
-          {selected === option.value && <Check size={15} />}
+          {selected === option.value && <CheckIcon size={15} />}
         </button>
       ))}
     </div>

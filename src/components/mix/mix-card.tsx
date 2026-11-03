@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Play, Music, Loader2, Video } from "lucide-react";
+import {
+  MusicNotesSimpleIcon,
+  CircleNotchIcon,
+  VideoCameraIcon,
+} from "@phosphor-icons/react";
 
 import { useRouteLoading } from "@/components/navigation/route-loading-provider";
 import { usePlayer } from "@/hooks/use-player";
@@ -185,9 +189,9 @@ export default function MixCard({
                 style={getGradientStyle(mix.id)}
               >
                 {isVideo ? (
-                  <Video size={48} className="mb-2 text-white/35" />
+                  <VideoCameraIcon size={48} className="mb-2 text-white/35" />
                 ) : (
-                  <Music size={48} className="mb-2 text-white/35" />
+                  <MusicNotesSimpleIcon size={48} className="mb-2 text-white/35" />
                 )}
               </div>
             )}
@@ -201,7 +205,7 @@ export default function MixCard({
             >
               <div className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/85 text-my-light-blue">
                 {isCurrentlyLoading ? (
-                  <Loader2 size={18} className="animate-spin" />
+                  <CircleNotchIcon size={18} className="animate-spin" />
                 ) : isCurrentlyPlaying && !isVideo ? (
                   <AudioCardIcon name="pause" size={18} />
                 ) : (
@@ -274,9 +278,9 @@ export default function MixCard({
               style={getGradientStyle(mix.id)}
             >
               {isVideo ? (
-                <Video size={64} className="mb-2 text-white/35" />
+                <VideoCameraIcon size={64} className="mb-2 text-white/35" />
               ) : (
-                <Music size={64} className="mb-2 text-white/35" />
+                <MusicNotesSimpleIcon size={64} className="mb-2 text-white/35" />
               )}
             </div>
           )}
@@ -294,7 +298,7 @@ export default function MixCard({
           >
             <div className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-white/85 text-my-light-blue shadow-2xl transition-transform md:group-hover:scale-110">
               {isCurrentlyLoading ? (
-                <Loader2 size={28} className="animate-spin" />
+                <CircleNotchIcon size={28} className="animate-spin" />
               ) : isCurrentlyPlaying && !isVideo ? (
                 <AudioCardIcon name="pause" size={28} />
               ) : (

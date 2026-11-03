@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutGrid, List } from "lucide-react";
+import { SquaresFourIcon, ListDashesIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 interface MixViewToggleProps {
@@ -23,9 +23,9 @@ export default function MixViewToggle({ view, onChange }: MixViewToggleProps) {
       aria-label={toggleLabel}
     >
       {view === "grid" ? (
-        <List className="size-6" />
+        <ListDashesIcon className="size-6" />
       ) : (
-        <LayoutGrid className="size-6" />
+        <SquaresFourIcon className="size-6" />
       )}
     </button>
   );

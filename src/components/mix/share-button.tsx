@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Forward } from "lucide-react";
+import { CircleNotchIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 
@@ -109,9 +109,9 @@ export default function ShareButton({
         className="inline-flex items-center gap-2 rounded-sm bg-card p-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-70 sm:px-6"
       >
         {isPending ? (
-          <Loader2 className="size-5 animate-spin" />
+          <CircleNotchIcon className="size-5 animate-spin" />
         ) : (
-          <Forward className="size-5" />
+          <PaperPlaneTiltIcon className="size-5" />
         )}
         <span className="hidden sm:inline">
           {isPending ? "Sharing..." : "Share"}

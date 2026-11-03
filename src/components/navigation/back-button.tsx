@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 
 import { useRouteLoading } from "@/components/navigation/route-loading-provider";
 
@@ -29,7 +29,7 @@ export default function BackButton() {
       className="inline-flex items-center gap-2 text-sm font-medium text-foreground transition hover:text-muted-foreground"
       aria-label="Back"
     >
-      <ArrowLeft className="size-5" />
+      <ArrowLeftIcon className="size-5" />
       <span className="hidden sm:inline">Back</span>
     </button>
   );
