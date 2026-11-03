@@ -712,7 +712,7 @@ export default function PlayerBar({
 
                 {isSpeedMenuOpen ? (
                   <div
-                    className="absolute right-0 bottom-full z-50 mb-6 min-w-36 rounded-sm border border-border bg-popover p-1 text-sm text-popover-foreground shadow-xl"
+                    className="absolute right-0 bottom-full z-50 mb-8 min-w-36 rounded-sm border border-border bg-popover/95 p-1 text-sm text-popover-foreground shadow-xl"
                     role="menu"
                     aria-label="Playback speed"
                   >

@@ -311,7 +311,7 @@ export default function MixCollectionPage({
 
       {sortedMixes.length ? (
         view === "grid" ? (
-          <div className={`grid gap-4 ${gridClassName}`}>
+          <div className={`grid gap-4 sm:gap-6 ${gridClassName}`}>
             {sortedMixes.map((mix) => (
               <MixCard key={mix.id} mix={mix} />
             ))}
