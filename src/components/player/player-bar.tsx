@@ -19,6 +19,7 @@ import {
   SpeakerSimpleLowIcon,
   SpeakerSimpleSlashIcon,
   XIcon,
+  CheckIcon,
 } from "@phosphor-icons/react";
 
 const PLAYBACK_RATES = [0.9, 0.95, 1, 1.05, 1.1];
@@ -714,12 +715,12 @@ export default function PlayerBar({
 
                 {isSpeedMenuOpen ? (
                   <div
-                    className="absolute right-0 bottom-full z-50 mb-8 min-w-36 rounded-sm border border-border bg-popover/95 p-1 text-sm text-popover-foreground shadow-xl"
+                    className="absolute right-0 bottom-full z-50 mb-8 min-w-40 rounded-sm border border-border bg-popover/90 p-1 text-sm text-popover-foreground shadow-xl"
                     role="menu"
                     aria-label="Playback speed"
                   >
-                    <p className="px-3 py-2 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                      Speed
+                    <p className="px-3 py-2 text-xs font-medium uppercase tracking-widest text-muted-foreground border-b border-border">
+                      Playback speed
                     </p>
                     {PLAYBACK_RATES.map((rate) => (
                       <button
@@ -732,12 +733,11 @@ export default function PlayerBar({
                       >
                         <span>{rate}x</span>
                         {playbackRate === rate ? (
-                          <span
+                          <CheckIcon
                             className="text-my-light-blue"
+                            size={16}
                             aria-hidden="true"
-                          >
-                            •
-                          </span>
+                          />
                         ) : null}
                       </button>
                     ))}

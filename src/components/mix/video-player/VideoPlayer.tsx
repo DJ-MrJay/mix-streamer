@@ -1,13 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
-  CircleNotchIcon,
+  ArrowCounterClockwiseIcon,
   PauseIcon,
   PlayIcon,
-  ArrowCounterClockwiseIcon,
+  CircleNotchIcon,
 } from "@phosphor-icons/react";
 
+import AppImage from "@/components/ui/app-image";
+import { useCast } from "@/hooks/use-cast";
 import { usePlayer } from "@/hooks/use-player";
 import {
   AUDIO_PLAYBACK_STARTED_EVENT,
@@ -17,23 +20,51 @@ import {
 import { cn } from "@/lib/utils";
 
 import { PlayerControls } from "./PlayerControls";
-import { useCast } from "./useCast";
-import { useFullscreen } from "./useFullscreen";
-import { useHls } from "./useHls";
-import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
-import { useVideoPlayer } from "./useVideoPlayer";
-import type { VideoPlayerProps } from "./types";
+import type { VideoPlayerProps, VideoPlayerState } from "./types";
+
+const LazyNextVideoPlayer = dynamic(() => import("next-video/player"), {
+  ssr: false,
+});
+
+const initialState: VideoPlayerState = {
+  currentTime: 0,
+  duration: 0,
+  buffered: 0,
+  volume: 1,
+  isMuted: false,
+  isPlaying: false,
+  isBuffering: false,
+  isPiP: false,
+  playbackRate: 1,
+};
+
+const applyResumePosition = (video: HTMLVideoElement, resumeTime: number) => {
+  if (
+    resumeTime <= 0 ||
+    !Number.isFinite(video.duration) ||
+    video.duration <= 0
+  ) {
+    return;
+  }
+
+  video.currentTime = Math.min(resumeTime, Math.max(0, video.duration - 1));
+};
+
+const getBufferedEnd = (video: HTMLVideoElement) => {
+  if (!video.buffered.length) return 0;
+  try {
+    return video.buffered.end(video.buffered.length - 1);
+  } catch {
+    return 0;
+  }
+};
 
 export function VideoPlayer({
   src,
   poster,
   title,
-  autoPlay = false,
-  muted = false,
   loop = false,
-  preload = "metadata",
   className,
-  castAppId,
   resumeTime = 0,
   onPlay,
   onPause,
@@ -44,68 +75,193 @@ export function VideoPlayer({
   onResumeTimeChange,
   onClearResumeTime,
 }: VideoPlayerProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const sourceId = useId();
-  const [ready, setReady] = useState(false);
-  const [retryKey, setRetryKey] = useState(0);
-  const {
-    videoRef,
-    state,
-    setState,
-    togglePlay,
-    pauseVideo,
-    seekTo,
-    setVolume,
-    toggleMute,
-    setPlaybackRate,
-    togglePiP,
-  } = useVideoPlayer(
-    {
-      src,
-      poster,
-      title,
-      autoPlay,
-      muted,
-      loop,
-      preload,
-      className,
-      castAppId,
-      resumeTime,
-      onPlay,
-      onPause,
-      onEnded,
-      onTimeUpdate,
-      onError,
-      onResumeTimeChange,
-      onClearResumeTime,
-    },
-    () => setReady(true),
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const lastPersistedAtRef = useRef(0);
+  const controlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isActive, setIsActive] = useState(false);
+  const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(
+    null,
   );
-  const { isFullscreen, toggleFullscreen } = useFullscreen(containerRef);
-  const { levels, currentLevel, setQuality } = useHls(
-    videoRef,
-    src,
-    () => setReady(true),
-    (error) => {
-      setState((current) => ({ ...current, error, isBuffering: false }));
-      onError?.(error);
-    },
-    retryKey,
-  );
-  const { isCasting, isCastAvailable, toggleCast } = useCast({
-    src,
+  const [state, setState] = useState(initialState);
+  const [playbackError, setPlaybackError] = useState<Error | null>(null);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const { isCastAvailable, isCasting, toggleCast } = useCast({
     poster,
     title,
-    appId: castAppId,
-    videoRef,
+    mediaKey: src,
+    mediaRef: videoRef,
+    mediaElement: videoElement,
   });
-  const clickTimerRef = useRef<number | null>(null);
-  const controlsTimerRef = useRef<number | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const [mobileControlsVisible, setMobileControlsVisible] = useState(false);
+
+  const attachVideo = useCallback((video: HTMLVideoElement | null) => {
+    videoRef.current = video;
+    setVideoElement(video);
+  }, []);
+
+  const persistProgress = useCallback(
+    (video: HTMLVideoElement, force = false) => {
+      if (!force && Date.now() - lastPersistedAtRef.current < 1500) {
+        return;
+      }
+
+      if (
+        video.ended ||
+        (video.duration > 0 && video.currentTime >= video.duration - 1)
+      ) {
+        onClearResumeTime?.();
+      } else {
+        onResumeTimeChange?.(video.currentTime, video.duration);
+      }
+      lastPersistedAtRef.current = Date.now();
+    },
+    [onClearResumeTime, onResumeTimeChange],
+  );
+
+  const syncState = useCallback((video: HTMLVideoElement) => {
+    setState((current) => ({
+      ...current,
+      currentTime: video.currentTime,
+      duration: Number.isFinite(video.duration) ? video.duration : 0,
+      buffered: getBufferedEnd(video),
+      volume: video.volume,
+      isMuted: video.muted,
+      isPlaying: !video.paused && !video.ended,
+      playbackRate: video.playbackRate,
+      isPiP: document.pictureInPictureElement === video,
+    }));
+  }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!videoElement) return;
+
+    const handlePlay = () => {
+      syncState(videoElement);
+      const player = usePlayer.getState();
+      player.pause();
+      player.hidePlayerBar();
+      window.dispatchEvent(
+        new CustomEvent<VideoPlaybackStartedDetail>(
+          VIDEO_PLAYBACK_STARTED_EVENT,
+          { detail: { sourceId } },
+        ),
+      );
+      setPlaybackError(null);
+      onPlay?.();
+    };
+    const handlePause = () => {
+      syncState(videoElement);
+      persistProgress(videoElement, true);
+      onPause?.();
+    };
+    const handleEnded = () => {
+      syncState(videoElement);
+      persistProgress(videoElement, true);
+      onEnded?.();
+    };
+    const handleTimeUpdate = () => {
+      syncState(videoElement);
+      onTimeUpdate?.(videoElement.currentTime);
+      persistProgress(videoElement);
+    };
+    const handleWaiting = () =>
+      setState((current) => ({ ...current, isBuffering: true }));
+    const handlePlaying = () =>
+      setState((current) => ({
+        ...current,
+        isBuffering: false,
+        isPlaying: true,
+      }));
+    const handleError = () => {
+      const error = new Error(
+        videoElement.error?.message || "Unable to load this video.",
+      );
+      setPlaybackError(error);
+      setState((current) => ({ ...current, isBuffering: false }));
+      onError?.(error);
+    };
+    const handleLoadedMetadata = () => {
+      applyResumePosition(videoElement, resumeTime);
+      syncState(videoElement);
+      setPlaybackError(null);
+    };
+    const sync = () => syncState(videoElement);
+
+    videoElement.preload = "none";
+    videoElement.playsInline = true;
+    videoElement.loop = loop;
+    videoElement.addEventListener("play", handlePlay);
+    videoElement.addEventListener("pause", handlePause);
+    videoElement.addEventListener("ended", handleEnded);
+    videoElement.addEventListener("timeupdate", handleTimeUpdate);
+    videoElement.addEventListener("progress", sync);
+    videoElement.addEventListener("durationchange", sync);
+    videoElement.addEventListener("volumechange", sync);
+    videoElement.addEventListener("waiting", handleWaiting);
+    videoElement.addEventListener("playing", handlePlaying);
+    videoElement.addEventListener("loadedmetadata", handleLoadedMetadata);
+    videoElement.addEventListener("error", handleError);
+    if (videoElement.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      handleLoadedMetadata();
+    }
+
+    return () => {
+      videoElement.removeEventListener("play", handlePlay);
+      videoElement.removeEventListener("pause", handlePause);
+      videoElement.removeEventListener("ended", handleEnded);
+      videoElement.removeEventListener("timeupdate", handleTimeUpdate);
+      videoElement.removeEventListener("progress", sync);
+      videoElement.removeEventListener("durationchange", sync);
+      videoElement.removeEventListener("volumechange", sync);
+      videoElement.removeEventListener("waiting", handleWaiting);
+      videoElement.removeEventListener("playing", handlePlaying);
+      videoElement.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      videoElement.removeEventListener("error", handleError);
+    };
+  }, [
+    loop,
+    onEnded,
+    onError,
+    onPause,
+    onPlay,
+    onResumeTimeChange,
+    onClearResumeTime,
+    onTimeUpdate,
+    persistProgress,
+    resumeTime,
+    sourceId,
+    syncState,
+    videoElement,
+  ]);
+
+  useEffect(() => {
+    if (!videoElement) return;
+    const pause = () => videoElement.pause();
+    const pauseOtherVideo = (event: Event) => {
+      const detail = (event as CustomEvent<VideoPlaybackStartedDetail>).detail;
+      if (detail?.sourceId !== sourceId) pause();
+    };
+    const persist = () => persistProgress(videoElement, true);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") persist();
+    };
+
+    window.addEventListener(AUDIO_PLAYBACK_STARTED_EVENT, pause);
+    window.addEventListener(VIDEO_PLAYBACK_STARTED_EVENT, pauseOtherVideo);
+    window.addEventListener("pagehide", persist);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener(AUDIO_PLAYBACK_STARTED_EVENT, pause);
+      window.removeEventListener(VIDEO_PLAYBACK_STARTED_EVENT, pauseOtherVideo);
+      window.removeEventListener("pagehide", persist);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [persistProgress, sourceId, videoElement]);
+
+  useEffect(() => {
     const media = window.matchMedia("(max-width: 640px)");
     const sync = () => setIsMobile(media.matches);
     sync();
@@ -114,261 +270,253 @@ export function VideoPlayer({
   }, []);
 
   useEffect(() => {
-    return () => {
-      if (controlsTimerRef.current !== null) {
-        window.clearTimeout(controlsTimerRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    const pause = () => videoRef.current?.pause();
-    const pauseOtherVideo = (event: Event) => {
-      const detail = (event as CustomEvent<VideoPlaybackStartedDetail>).detail;
-      if (detail?.sourceId !== sourceId) pause();
-    };
-    window.addEventListener(AUDIO_PLAYBACK_STARTED_EVENT, pause);
-    window.addEventListener(VIDEO_PLAYBACK_STARTED_EVENT, pauseOtherVideo);
-    return () => {
-      window.removeEventListener(AUDIO_PLAYBACK_STARTED_EVENT, pause);
-      window.removeEventListener(VIDEO_PLAYBACK_STARTED_EVENT, pauseOtherVideo);
-    };
-  }, [sourceId, videoRef]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    let lastPersistedAt = 0;
-    const persist = (force = false) => {
-      if (!force && Date.now() - lastPersistedAt < 1500) {
-        return;
-      }
-
-      if (
-        video.ended ||
-        (video.duration > 0 && video.currentTime >= video.duration - 1)
-      )
-        onClearResumeTime?.();
-      else onResumeTimeChange?.(video.currentTime, video.duration);
-      lastPersistedAt = Date.now();
-    };
-    const handleTimeUpdate = () => {
-      onTimeUpdate?.(video.currentTime);
-      persist();
-    };
-    const handlePause = () => {
-      persist(true);
-    };
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        persist(true);
-      }
-    };
-    video.addEventListener("timeupdate", handleTimeUpdate);
-    video.addEventListener("pause", handlePause);
-    window.addEventListener("pagehide", handlePause);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => {
-      video.removeEventListener("timeupdate", handleTimeUpdate);
-      video.removeEventListener("pause", handlePause);
-      window.removeEventListener("pagehide", handlePause);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, [onClearResumeTime, onResumeTimeChange, onTimeUpdate, videoRef]);
-
-  useEffect(() => {
-    return () => {
-      if (clickTimerRef.current !== null) {
-        window.clearTimeout(clickTimerRef.current);
-      }
-    };
+    const syncFullscreen = () =>
+      setIsFullscreen(document.fullscreenElement === containerRef.current);
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () =>
+      document.removeEventListener("fullscreenchange", syncFullscreen);
   }, []);
 
   const play = useCallback(async () => {
-    const player = usePlayer.getState();
-    player.pause();
-    player.hidePlayerBar();
-    window.dispatchEvent(
-      new CustomEvent<VideoPlaybackStartedDetail>(
-        VIDEO_PLAYBACK_STARTED_EVENT,
-        { detail: { sourceId } },
-      ),
-    );
+    const video = videoRef.current;
+    if (!video) return;
+
     try {
-      await togglePlay();
+      if (video.paused) await video.play();
+      else video.pause();
     } catch (error) {
       const playbackError =
         error instanceof Error ? error : new Error("Playback was blocked.");
-      setState((current) => ({
-        ...current,
-        error: playbackError,
-        isBuffering: false,
-        isPlaying: false,
-      }));
+      setPlaybackError(playbackError);
       onError?.(playbackError);
     }
-  }, [onError, setState, sourceId, togglePlay]);
+  }, [onError]);
 
-  const pause = useCallback(() => {
-    pauseVideo();
-  }, [pauseVideo]);
+  const handleVideoClick = useCallback(() => {
+    if (isMobile) return;
+    void play();
+  }, [isMobile, play]);
+
+  const handlePlayerActivity = useCallback(() => {
+    setControlsVisible(true);
+    if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+    if (state.isPlaying) {
+      controlsTimerRef.current = setTimeout(
+        () => setControlsVisible(false),
+        2800,
+      );
+    }
+  }, [state.isPlaying]);
+
+  useEffect(() => {
+    if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+    if (!state.isPlaying) {
+      setControlsVisible(true);
+      return;
+    }
+    controlsTimerRef.current = setTimeout(
+      () => setControlsVisible(false),
+      2800,
+    );
+    return () => {
+      if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+    };
+  }, [state.isPlaying]);
+
+  useEffect(
+    () => () => {
+      if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+    },
+    [],
+  );
+
+  const setVolume = useCallback(
+    (volume: number) => {
+      const video = videoRef.current;
+      if (!video) return;
+      video.volume = Math.max(0, Math.min(1, volume));
+      video.muted = volume === 0;
+      syncState(video);
+    },
+    [syncState],
+  );
+
+  const toggleMute = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = !video.muted;
+    syncState(video);
+  }, [syncState]);
+
+  const setPlaybackRate = useCallback(
+    (rate: number) => {
+      const video = videoRef.current;
+      if (!video) return;
+      video.playbackRate = rate;
+      syncState(video);
+    },
+    [syncState],
+  );
+
+  const seekTo = useCallback(
+    (time: number) => {
+      const video = videoRef.current;
+      if (!video || !Number.isFinite(time)) return;
+      video.currentTime = Math.max(0, Math.min(video.duration || 0, time));
+      syncState(video);
+    },
+    [syncState],
+  );
+
+  const toggleFullscreen = useCallback(async () => {
+    const container = containerRef.current;
+    if (!container) return;
+    try {
+      if (document.fullscreenElement === container) {
+        await document.exitFullscreen();
+      } else {
+        await container.requestFullscreen({ navigationUI: "hide" });
+        if (window.matchMedia("(max-width: 640px)").matches) {
+          await screen.orientation.lock("landscape").catch(() => undefined);
+        }
+      }
+    } catch (error) {
+      console.error("Unable to change video fullscreen state:", error);
+    }
+  }, []);
+
+  const togglePiP = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video || !document.pictureInPictureEnabled) return;
+    try {
+      if (document.pictureInPictureElement === video) {
+        await document.exitPictureInPicture();
+      } else {
+        await video.requestPictureInPicture();
+      }
+    } catch (error) {
+      console.error("Unable to change picture-in-picture state:", error);
+    }
+  }, []);
+
   const retry = useCallback(() => {
     onRetry?.();
-    setReady(false);
-    setState((current) => ({ ...current, error: null, isBuffering: false }));
-    setRetryKey((current) => current + 1);
+    setPlaybackError(null);
     videoRef.current?.load();
-  }, [onRetry, setState, videoRef]);
-  const seekBy = useCallback(
-    (seconds: number) =>
-      seekTo(
-        Math.max(0, Math.min(state.duration, state.currentTime + seconds)),
-      ),
-    [seekTo, state.currentTime, state.duration],
-  );
-  useKeyboardShortcuts({
-    containerRef,
-    videoRef,
-    togglePlay: play,
-    toggleMute,
-    seekBy,
-    toggleFullscreen,
-  });
-
-  const scheduleMobileControls = useCallback(() => {
-    if (!isMobile || !state.isPlaying) return;
-    setMobileControlsVisible(true);
-    if (controlsTimerRef.current !== null) {
-      window.clearTimeout(controlsTimerRef.current);
-    }
-    controlsTimerRef.current = window.setTimeout(() => {
-      setMobileControlsVisible(false);
-      controlsTimerRef.current = null;
-    }, 2600);
-  }, [isMobile, state.isPlaying]);
-
-  const handleSurfaceClick = useCallback(() => {
-    if (isMobile) {
-      scheduleMobileControls();
-      return;
-    }
-
-    if (state.isPlaying) {
-      pause();
-      return;
-    }
-
-    void play();
-  }, [isMobile, pause, play, scheduleMobileControls, state.isPlaying]);
-
-  const handleSurfaceDoubleClick = useCallback(() => {
-    if (clickTimerRef.current !== null) {
-      window.clearTimeout(clickTimerRef.current);
-      clickTimerRef.current = null;
-    }
-    if (isMobile) {
-      toggleFullscreen();
-      return;
-    }
-    toggleFullscreen();
-  }, [isMobile, toggleFullscreen]);
+  }, [onRetry]);
 
   return (
     <div
       ref={containerRef}
-      tabIndex={0}
       className={cn(
-        "group relative aspect-video w-full overflow-hidden rounded-lg bg-black shadow-2xl focus:outline-none",
+        "group relative aspect-video w-full overflow-hidden rounded-lg bg-black font-sans text-white shadow-2xl",
         className,
       )}
+      onDoubleClick={() => void toggleFullscreen()}
+      onKeyDown={(event) => {
+        if (
+          event.target instanceof HTMLButtonElement ||
+          event.target instanceof HTMLInputElement
+        ) {
+          return;
+        }
+        if (event.key === " " || event.key.toLowerCase() === "k") {
+          event.preventDefault();
+          void play();
+        } else if (event.key.toLowerCase() === "m") {
+          toggleMute();
+        } else if (event.key === "ArrowLeft") {
+          seekTo(state.currentTime - 5);
+        } else if (event.key === "ArrowRight") {
+          seekTo(state.currentTime + 5);
+        } else if (event.key.toLowerCase() === "f") {
+          void toggleFullscreen();
+        }
+      }}
+      tabIndex={0}
+      onPointerMove={handlePlayerActivity}
+      onPointerDown={handlePlayerActivity}
     >
-      <video
-        ref={videoRef}
-        poster={poster ?? undefined}
-        preload={preload}
-        playsInline
-        loop={loop}
-        aria-label={title}
-        className="h-full w-full object-contain"
-        onClick={handleSurfaceClick}
-        onDoubleClick={handleSurfaceDoubleClick}
-      />
-      {!ready && !state.error && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-          <CircleNotchIcon
-            className="animate-spin text-white/80"
-            aria-label="Loading video"
-          />
-        </div>
-      )}
-      {state.error && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/75 p-6 text-center text-white">
-          <p role="alert">{state.error.message}</p>
-          <button
-            type="button"
-            onClick={retry}
-            className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-black"
-          >
-            <ArrowCounterClockwiseIcon size={16} /> Retry
-          </button>
-        </div>
-      )}
-      {isMobile && ready && !state.error && (
+      {!isActive ? (
         <button
           type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            if (state.isPlaying) {
-              pause();
-              return;
-            }
-            void play();
-          }}
-          className={`absolute inset-0 z-40 m-auto flex size-16 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105 ${
-            state.isPlaying && mobileControlsVisible
-              ? "opacity-100"
-              : !state.isPlaying
-                ? "opacity-100"
-                : "pointer-events-none opacity-0"
-          } ${
-            !state.isPlaying ? "bg-[var(--my-light-blue)]" : "bg-[var(--my-light-blue)]"
-          }`}
-          aria-label={state.isPlaying ? "Pause video" : "Play video"}
+          onClick={() => setIsActive(true)}
+          className="absolute inset-0 z-10 flex items-center justify-center bg-gradient-to-br from-black/25 to-black/65"
+          aria-label="Load video player"
         >
-          {state.isPlaying ? (
-            <PauseIcon weight="fill" size={28} />
-          ) : (
-            <PlayIcon weight="fill" size={28} />
+          {poster && (
+            <AppImage
+              src={poster}
+              alt=""
+              fill
+              sizes="(max-width: 768px) 100vw, 60vw"
+              className="object-contain"
+            />
           )}
+          <span className="absolute inset-0 bg-black/10" />
+          <span className="relative flex size-16 items-center justify-center rounded-full bg-[var(--my-light-blue)] text-white shadow-lg transition-transform hover:scale-105">
+            <AppImage src="/icons/play-custom.svg" alt="" width={30} height={30} className="brightness-0 invert" />
+          </span>
         </button>
-      )}
-      {state.isBuffering && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <CircleNotchIcon
-            className="animate-spin text-white"
-            aria-label="Buffering"
+      ) : (
+        <>
+          <LazyNextVideoPlayer
+            ref={attachVideo}
+            src={src}
+            poster={poster ?? undefined}
+            title={title}
+            aria-label={title}
+            loop={loop}
+            controls={false}
+            playsInline
+            onClick={handleVideoClick}
+            className="h-full w-full object-contain"
+            style={{ height: "100%", width: "100%" }}
           />
-        </div>
+          {isMobile && !state.isPlaying && !playbackError && (
+            <button
+              type="button"
+              onClick={() => void play()}
+              className="absolute inset-0 z-10 m-auto flex size-16 items-center justify-center rounded-full bg-[var(--my-light-blue)] text-white shadow-lg"
+              aria-label="Play video"
+            >
+              <PlayIcon weight="fill" size={28} />
+            </button>
+          )}
+          {state.isBuffering && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+              <CircleNotchIcon className="animate-spin text-white" size={30} />
+            </div>
+          )}
+          <PlayerControls
+            state={state}
+            isVisible={controlsVisible}
+            isFullscreen={isFullscreen}
+            isCasting={isCasting}
+            isCastAvailable={isCastAvailable}
+            onPlay={() => void play()}
+            onSeek={seekTo}
+            onVolume={setVolume}
+            onMute={toggleMute}
+            onRate={setPlaybackRate}
+            onPiP={() => void togglePiP()}
+            onFullscreen={() => void toggleFullscreen()}
+            onCast={() => void toggleCast()}
+          />
+          {playbackError && (
+            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/80 p-6 text-center text-white">
+              <p role="alert">{playbackError.message}</p>
+              <button
+                type="button"
+                onClick={retry}
+                className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-black"
+              >
+                <ArrowCounterClockwiseIcon size={16} /> Retry
+              </button>
+            </div>
+          )}
+        </>
       )}
-      <PlayerControls
-        state={state}
-        levels={levels}
-        currentLevel={currentLevel}
-        isFullscreen={isFullscreen}
-        isCasting={isCasting}
-        isMobile={isMobile}
-        mobileControlsVisible={mobileControlsVisible}
-        containerRef={containerRef}
-        onPlay={play}
-        onSeek={seekTo}
-        onVolume={setVolume}
-        onMute={toggleMute}
-        onQuality={setQuality}
-        onRate={setPlaybackRate}
-        onPiP={togglePiP}
-        onFullscreen={toggleFullscreen}
-        onCast={isCastAvailable ? toggleCast : () => undefined}
-      />
     </div>
   );
 }

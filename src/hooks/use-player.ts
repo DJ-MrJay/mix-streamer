@@ -244,7 +244,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
       case MediaError.MEDIA_ERR_DECODE:
         return "This mix could not be decoded on your device.";
       case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
-        return "This audio format is not supported on your device.";
+        return "Media playback not available at the moment. Please check back later.";
       default:
         return "This mix is temporarily unavailable. Please try again later.";
     }
@@ -260,7 +260,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     }
 
     if (error instanceof DOMException && error.name === "NotSupportedError") {
-      return "This audio format is not supported on your device.";
+      return "Media playback not available at the moment. Please check back later.";
     }
 
     return "This mix is temporarily unavailable. Please try again later.";

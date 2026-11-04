@@ -24,11 +24,13 @@ export function useCast({
   title,
   mediaRef,
   mediaKey,
+  mediaElement,
 }: {
   poster?: string | null;
   title: string;
   mediaRef: RefObject<HTMLMediaElement | null>;
   mediaKey?: string;
+  mediaElement?: HTMLMediaElement | null;
 }) {
   const [status, setStatus] = useState<CastStatus>({
     mediaKey,
@@ -37,7 +39,7 @@ export function useCast({
   });
 
   useEffect(() => {
-    const media = mediaRef.current;
+    const media = mediaElement ?? mediaRef.current;
     if (!media || !("remote" in media)) return;
     const remote = media.remote as RemotePlaybackWithExtensions;
     if (
@@ -80,12 +82,30 @@ export function useCast({
       remote.removeEventListener("connecting", sync);
       remote.removeEventListener("connect", sync);
       remote.removeEventListener("disconnect", sync);
-      void remote.cancelWatchAvailability?.(handleAvailability);
+      try {
+        void remote.cancelWatchAvailability?.(handleAvailability).catch(
+          (error: unknown) => {
+            if (!(error instanceof Error && error.name === "NotFoundError")) {
+              console.error(
+                "Failed to cancel remote playback availability:",
+                error,
+              );
+            }
+          },
+        );
+      } catch (error) {
+        if (!(error instanceof Error && error.name === "NotFoundError")) {
+          console.error(
+            "Failed to cancel remote playback availability:",
+            error,
+          );
+        }
+      }
       if (remote.state === "connected") {
         void remote.disconnect?.();
       }
     };
-  }, [mediaKey, mediaRef]);
+  }, [mediaElement, mediaKey, mediaRef]);
 
   const currentStatus =
     status.mediaKey === mediaKey

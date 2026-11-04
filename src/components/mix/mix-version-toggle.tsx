@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { HeadphonesIcon, VideoIcon } from "@phosphor-icons/react";
+import { HeadphonesIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import type { MixMediaType } from "@/types/mix";
 
@@ -14,7 +14,7 @@ const versionOptions = [
   {
     mediaType: "video",
     label: "Video",
-    icon: VideoIcon,
+    icon: VideoCameraIcon,
   },
 ] as const satisfies Array<{
   mediaType: MixMediaType;

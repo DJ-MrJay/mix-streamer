@@ -7,7 +7,7 @@ import {
   ArrowRightIcon,
   MusicNotesSimpleIcon,
   MagnifyingGlassIcon,
-  VideoIcon,
+  VideoCameraIcon,
 } from "@phosphor-icons/react";
 import { useDeferredValue } from "react";
 
@@ -122,7 +122,7 @@ const browseLinks = [
   {
     href: getMixListHref("video"),
     title: "Browse all video mixes",
-    icon: VideoIcon,
+    icon: VideoCameraIcon,
   },
 ] as const;
 

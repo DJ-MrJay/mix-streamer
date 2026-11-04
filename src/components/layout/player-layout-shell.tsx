@@ -8,7 +8,8 @@ import TopBarProvider from "@/components/navigation/top-bar-provider";
 import PlayerBar from "@/components/player/player-bar";
 import type { MixRecord, TracklistsBySlug } from "@/types/mix";
 
-const shouldHidePlayerBar = (pathname: string) => pathname.startsWith("/admin");
+const shouldHidePlayerBar = (pathname: string) =>
+  pathname.startsWith("/admin") || pathname.startsWith("/videomix");
 
 export default function PlayerLayoutShell({
   children,
