@@ -1,4 +1,4 @@
-import AppImage from "@/components/ui/app-image";
+import Skeleton from "@/components/ui/skeleton";
 
 type MixCardPlaceholderProps = {
   className?: string;
@@ -17,25 +17,22 @@ export default function MixCardPlaceholder({
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none overflow-hidden rounded-sm bg-card/75 opacity-70 ${className}`}
+      className={`pointer-events-none flex h-full flex-col ${className}`}
     >
-      <div className={`relative ${artworkAspectClass} overflow-hidden bg-muted/40 ${smallCover ? "w-1/2 mx-auto" : "w-full"}`}>
-        <div className="absolute inset-0 bg-gradient-to-br from-muted/70 to-card/30" />
+      <div
+        className={`relative ${artworkAspectClass} shrink-0 overflow-hidden rounded-sm ${
+          smallCover ? "mx-auto w-1/2" : "w-full"
+        }`}
+      >
+        <Skeleton className="size-full rounded-sm" />
         <div className="absolute inset-0 flex items-center justify-center">
-          <AppImage
-            src="/djmrjay-logo.svg"
-            alt=""
-            width={72}
-            height={72}
-            unoptimized
-            className="opacity-10 dark:brightness-0 dark:invert"
-          />
+          <Skeleton className="size-12 rounded-full bg-background/40" />
         </div>
       </div>
 
-      <div className="space-y-3 p-3 md:p-4">
-        <div className="h-5 rounded bg-muted/35" />
-        <div className="h-4 w-2/3 rounded bg-muted/25" />
+      <div className="space-y-2 py-3">
+        <Skeleton className="h-5 w-4/5 rounded-sm" />
+        <Skeleton className="h-4 w-2/3 rounded-sm" />
       </div>
     </div>
   );

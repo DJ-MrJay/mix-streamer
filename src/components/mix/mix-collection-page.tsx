@@ -17,13 +17,13 @@ type PlaceholderRule = {
 
 const defaultPlaceholderRules: PlaceholderRule[] = [
   { columns: 2, className: "block sm:hidden" },
-  { columns: 3, className: "hidden sm:block xl:hidden" },
-  { columns: 4, className: "hidden xl:block" },
+  { columns: 4, className: "hidden sm:block xl:hidden" },
+  { columns: 5, className: "hidden xl:block" },
 ];
 
 const videoPlaceholderRules: PlaceholderRule[] = [
-  { columns: 2, className: "hidden md:block xl:hidden" },
-  { columns: 4, className: "hidden xl:block" },
+  { columns: 4, className: "hidden sm:block xl:hidden" },
+  { columns: 5, className: "hidden xl:block" },
 ];
 
 const getPlaceholderCount = (itemCount: number, columns: number) =>

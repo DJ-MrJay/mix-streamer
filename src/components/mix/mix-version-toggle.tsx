@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { HeadphonesIcon, VideoIcon } from "@phosphor-icons/react";
-import { useRouteLoading } from "@/components/navigation/route-loading-provider";
 import { cn } from "@/lib/utils";
 import type { MixMediaType } from "@/types/mix";
 
@@ -11,19 +10,16 @@ const versionOptions = [
     mediaType: "audio",
     label: "Audio",
     icon: HeadphonesIcon,
-    loadingDescription: "Opening audio mix...",
   },
   {
     mediaType: "video",
     label: "Video",
     icon: VideoIcon,
-    loadingDescription: "Opening video mix...",
   },
 ] as const satisfies Array<{
   mediaType: MixMediaType;
   label: string;
   icon: typeof HeadphonesIcon;
-  loadingDescription: string;
 }>;
 
 export default function MixVersionToggle({
@@ -35,8 +31,6 @@ export default function MixVersionToggle({
   audioHref: string | null;
   videoHref: string | null;
 }) {
-  const { startRouteLoading } = useRouteLoading();
-
   if (!audioHref || !videoHref) {
     return null;
   }
@@ -52,7 +46,7 @@ export default function MixVersionToggle({
       className="inline-flex items-center gap-0.5 rounded-full bg-card/85 p-0.5"
     >
       {versionOptions.map(
-        ({ mediaType, label, icon: Icon, loadingDescription }) => {
+        ({ mediaType, label, icon: Icon }) => {
           const isActive = activeMediaType === mediaType;
           const sharedClassName =
             "inline-flex size-8 items-center justify-center rounded-full transition-colors";
@@ -78,7 +72,6 @@ export default function MixVersionToggle({
               key={mediaType}
               href={hrefByMediaType[mediaType]}
               aria-label={label}
-              onClick={() => startRouteLoading(loadingDescription)}
               className={cn(
                 sharedClassName,
                 "text-muted-foreground hover:bg-background/60 hover:text-foreground",

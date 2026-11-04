@@ -152,6 +152,23 @@
 }
 
 @layer components {
+  .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--muted) 0%,
+      color-mix(in oklab, var(--muted) 55%, var(--background)) 50%,
+      var(--muted) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+
+  @keyframes skeleton-shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+
   .mix-card-hover-halo,
   .mix-list-hover-halo {
     position: relative;
@@ -221,6 +238,13 @@
   .home-hero,
   .home-hero-inner {
     min-height: 100vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+    background-position: 0 0;
   }
 }
 

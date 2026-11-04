@@ -1,5 +1,5 @@
-import CenteredRouteLoader from "@/components/navigation/centered-route-loader";
+import { MixDetailSkeleton } from "@/components/mix/page-skeletons";
 
 export default function Loading() {
-  return <CenteredRouteLoader />;
+  return <MixDetailSkeleton mediaType="video" />;
 }

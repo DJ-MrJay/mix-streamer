@@ -9,7 +9,6 @@ import {
   VideoCameraIcon,
 } from "@phosphor-icons/react";
 
-import { useRouteLoading } from "@/components/navigation/route-loading-provider";
 import { usePlayer } from "@/hooks/use-player";
 import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixHref } from "@/lib/mix-routes";
@@ -68,7 +67,6 @@ export default function MixCard({
   squareVideoCover?: boolean;
 }) {
   const router = useRouter();
-  const { startRouteLoading } = useRouteLoading();
 
   const { currentTrack, setTrack, play, pause, isPlaying, isLoading } =
     usePlayer();
@@ -107,7 +105,6 @@ export default function MixCard({
 
     if (isVideo) {
       if (detailHref) {
-        startRouteLoading();
         router.push(detailHref);
       }
 
@@ -142,7 +139,6 @@ export default function MixCard({
       return;
     }
 
-    startRouteLoading();
     router.push(detailHref);
   };
 
@@ -221,10 +217,7 @@ export default function MixCard({
             {detailHref ? (
               <Link
                 href={detailHref}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  startRouteLoading();
-                }}
+                onClick={(event) => event.stopPropagation()}
                 className="transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title={trackInfo.title}
               >
@@ -351,10 +344,7 @@ export default function MixCard({
             {detailHref ? (
               <Link
                 href={detailHref}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  startRouteLoading();
-                }}
+                onClick={(event) => event.stopPropagation()}
                 className="transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title={trackInfo.title}
               >

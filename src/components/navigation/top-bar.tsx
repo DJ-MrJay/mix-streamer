@@ -20,7 +20,6 @@ import {
 import AppImage from "@/components/ui/app-image";
 import { Input } from "@/components/ui/input";
 import { useHomepageScroll } from "@/components/navigation/homepage-scroll-provider";
-import { useRouteLoading } from "@/components/navigation/route-loading-provider";
 import {
   applyThemeToDocument,
   getResolvedTheme,
@@ -45,7 +44,6 @@ export default function TopBar({
   searchContentRef,
 }: TopBarProps) {
   const pathname = usePathname();
-  const { startRouteLoading } = useRouteLoading();
   const isHomepage = pathname === "/";
   const { isHomepageScrolled, shouldSlideIn } = useHomepageScroll();
   const searchEnabled = typeof onSearchValueChange === "function";
@@ -166,14 +164,6 @@ export default function TopBar({
     setTheme(nextTheme);
   };
 
-  const handleLogoClick = () => {
-    if (pathname !== "/") {
-      startRouteLoading("Opening the home page...", {
-        immediate: true,
-      });
-    }
-  };
-
   const handleSearchButtonClick = () => {
     if (!searchEnabled) {
       return;
@@ -251,10 +241,9 @@ export default function TopBar({
             href="/"
             className="flex min-w-0 items-center gap-3"
             aria-label="Go to home"
-            onClick={handleLogoClick}
           >
             <div
-              className={`relative flex size-11 items-center justify-center overflow-hidden sm:size-14`}
+              className={`relative flex size-10 items-center justify-center overflow-hidden sm:size-12`}
             >
               <AppImage
                 src="/djmrjay-logo.svg"
@@ -262,7 +251,8 @@ export default function TopBar({
                 width={44}
                 height={44}
                 unoptimized
-                className="sm:h-14 sm:w-14 dark:brightness-0 dark:invert"
+                loading="eager"
+                className="sm:h-12 sm:w-12 dark:brightness-0 dark:invert"
               />
             </div>
           </Link>

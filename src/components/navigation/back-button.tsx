@@ -3,17 +3,10 @@
 import { useRouter } from "next/navigation";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 
-import { useRouteLoading } from "@/components/navigation/route-loading-provider";
-
 export default function BackButton() {
   const router = useRouter();
-  const { startRouteLoading } = useRouteLoading();
 
   const handleBack = () => {
-    startRouteLoading("Returning to the previous page...", {
-      immediate: true,
-    });
-
     if (window.history.length > 1) {
       router.back();
       return;
