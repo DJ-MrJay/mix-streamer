@@ -20,6 +20,7 @@ import {
   SpeakerSimpleSlashIcon,
   XIcon,
   CheckIcon,
+  PaperPlaneTiltIcon,
 } from "@phosphor-icons/react";
 
 const PLAYBACK_RATES = [0.9, 0.95, 1, 1.05, 1.1];
@@ -415,6 +416,17 @@ export default function PlayerBar({
   const title = currentTrack?.title ?? "Welcome to DJ Mr. Jay Mixes";
   const artist = currentTrack?.artist ?? "Select a mix to start listening";
 
+  const shareCurrentMix = async () => {
+    if (!currentMixHref) return;
+
+    const url = new URL(currentMixHref, window.location.origin).toString();
+    if (navigator.share) {
+      await navigator.share({ title, url });
+    } else {
+      await navigator.clipboard.writeText(url);
+    }
+  };
+
   return (
     <>
       {/* Main player bar */}
@@ -623,6 +635,39 @@ export default function PlayerBar({
                 {formatTime(currentTime)} / {formatTime(duration)}
               </div>
 
+              {/* Replay - Mobile only */}
+              <button
+                type="button"
+                onClick={() => skipBy(-10)}
+                disabled={!hasPlayableTrack || !duration}
+                className="relative flex size-5 items-center justify-center rounded-sm bg-transparent p-0 text-muted-foreground transition hover:bg-transparent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35 before:absolute before:-inset-2.5 before:content-[''] sm:hidden"
+                aria-label="Skip back 10 seconds"
+              >
+                <AudioControlIcon name="replay" size={20} />
+              </button>
+
+              {/* Forward - Mobile only */}
+              <button
+                type="button"
+                onClick={() => skipBy(10)}
+                disabled={!hasPlayableTrack || !duration}
+                className="relative flex size-5 items-center justify-center rounded-sm bg-transparent p-0 text-muted-foreground transition hover:bg-transparent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35 before:absolute before:-inset-2.5 before:content-[''] sm:hidden"
+                aria-label="Skip forward 10 seconds"
+              >
+                <AudioControlIcon name="forward" size={20} />
+              </button>
+
+              {/* Share - Mobile & Desktop */}
+              <button
+                type="button"
+                onClick={() => void shareCurrentMix()}
+                disabled={!currentMixHref}
+                className="relative flex size-5 shrink-0 items-center justify-center rounded-sm bg-transparent p-0 text-muted-foreground transition hover:bg-transparent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35 before:absolute before:-inset-2.5 before:content-[''] sm:size-6 sm:before:hidden"
+                aria-label="Share mix"
+              >
+                <PaperPlaneTiltIcon size={24} />
+              </button>
+
               {/* Volume */}
               <div
                 className={`hidden sm:flex group/volume relative flex size-5 gap-1 shrink-0 items-center overflow-hidden rounded-sm p-0 transition-[width] duration-200 ease-out sm:size-6 ${
@@ -673,28 +718,6 @@ export default function PlayerBar({
                   />
                 </div>
               </div>
-
-              {/* Replay - Mobile only */}
-              <button
-                type="button"
-                onClick={() => skipBy(-10)}
-                disabled={!hasPlayableTrack || !duration}
-                className="relative flex size-5 items-center justify-center rounded-sm bg-transparent p-0 text-muted-foreground transition hover:bg-transparent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35 before:absolute before:-inset-2.5 before:content-[''] sm:hidden"
-                aria-label="Skip back 10 seconds"
-              >
-                <AudioControlIcon name="replay" size={20} />
-              </button>
-
-              {/* Forward - Mobile only */}
-              <button
-                type="button"
-                onClick={() => skipBy(10)}
-                disabled={!hasPlayableTrack || !duration}
-                className="relative flex size-5 items-center justify-center rounded-sm bg-transparent p-0 text-muted-foreground transition hover:bg-transparent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35 before:absolute before:-inset-2.5 before:content-[''] sm:hidden"
-                aria-label="Skip forward 10 seconds"
-              >
-                <AudioControlIcon name="forward" size={20} />
-              </button>
 
               {/* Speed */}
               <div
