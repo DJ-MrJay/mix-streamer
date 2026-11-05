@@ -473,16 +473,6 @@ export function VideoPlayer({
             className="h-full w-full object-contain"
             style={{ height: "100%", width: "100%" }}
           />
-          {isMobile && !state.isPlaying && !playbackError && (
-            <button
-              type="button"
-              onClick={() => void play()}
-              className="absolute inset-0 z-10 m-auto flex size-16 items-center justify-center rounded-full bg-[var(--my-light-blue)] text-white shadow-lg"
-              aria-label="Play video"
-            >
-              <PlayIcon weight="fill" size={28} />
-            </button>
-          )}
           {state.isBuffering && (
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
               <CircleNotchIcon className="animate-spin text-white" size={30} />

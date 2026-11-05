@@ -116,7 +116,7 @@ export function PlayerControls({
       }`}
       onClick={(event) => event.stopPropagation()}
     >
-      <div className="mb-2 flex items-center gap-2 font-sans">
+      <div className="mb-1 sm:mb-2 px-2 flex items-center gap-2 font-sans">
         <span className="shrink-0 text-xs tabular-nums text-white/85">
           {formatTime(state.currentTime)}
         </span>
@@ -210,7 +210,7 @@ export function PlayerControls({
           className="hidden h-1 w-20 accent-[var(--my-light-blue)] sm:block"
         />
         <span className="flex-1" />
-        <div ref={menuRef} className="relative">
+        <div ref={menuRef} className="relative hidden md:block">
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
@@ -222,7 +222,7 @@ export function PlayerControls({
           </button>
           {menuOpen && (
             <div
-              className="absolute right-0 bottom-full z-50 mb-2 min-w-40 rounded-sm border border-border bg-popover/90 p-1 text-sm text-popover-foreground shadow-xl sm:mb-5"
+              className="absolute right-0 bottom-full z-50 min-w-40 rounded-sm border border-border bg-popover/90 p-1 text-sm text-popover-foreground shadow-xl sm:mb-5"
               role="menu"
               aria-label="Playback speed"
             >
