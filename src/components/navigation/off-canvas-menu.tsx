@@ -267,18 +267,27 @@ export default function OffCanvasMenu({
                     </div>
                   </section>
 
-                  <div className="mt-auto grid grid-cols-2 gap-3 border-t border-border pt-5">
-                    <Link
-                      href="/terms/"
-                      onClick={() => setIsOpen(false)}
-                      className="rounded-md py-2 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      Terms of Use
-                    </Link>
+                  <div className="mt-auto grid grid-cols-2 gap-3 border-t border-border pt-4">
+                    <div className="flex flex-col items-start">
+                      <Link
+                        href="/terms/"
+                        onClick={() => setIsOpen(false)}
+                        className="rounded-md py-2 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        Terms of Use
+                      </Link>
+                      <Link
+                        href="/dmca/"
+                        onClick={() => setIsOpen(false)}
+                        className="rounded-md py-2 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        DMCA Policy
+                      </Link>
+                    </div>
                     <Link
                       href="/privacy/"
                       onClick={() => setIsOpen(false)}
-                      className="rounded-md py-2 text-right text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="h-fit rounded-md py-2 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       Privacy Policy
                     </Link>
