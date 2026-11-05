@@ -10,15 +10,11 @@ import {
   useState,
   type RefObject,
 } from "react";
-import {
-  MoonStarsIcon,
-  MagnifyingGlassIcon,
-  SunIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 
 import AppImage from "@/components/ui/app-image";
 import { Input } from "@/components/ui/input";
+import OffCanvasMenu from "@/components/navigation/off-canvas-menu";
 import { useHomepageScroll } from "@/components/navigation/homepage-scroll-provider";
 import {
   applyThemeToDocument,
@@ -48,7 +44,6 @@ export default function TopBar({
   const { isHomepageScrolled, shouldSlideIn } = useHomepageScroll();
   const searchEnabled = typeof onSearchValueChange === "function";
   const [theme, setTheme] = useState<AppTheme>("dark");
-  const [isMounted, setIsMounted] = useState(false);
   const [isDesktopSearchOpen, setIsDesktopSearchOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const searchAreaRef = useRef<HTMLDivElement>(null);
@@ -60,7 +55,6 @@ export default function TopBar({
   useEffect(() => {
     const syncTheme = () => {
       setTheme(getResolvedTheme());
-      setIsMounted(true);
     };
 
     syncTheme();
@@ -157,8 +151,11 @@ export default function TopBar({
     searchValue,
   ]);
 
-  const handleThemeToggle = () => {
-    const nextTheme: AppTheme = theme === "dark" ? "light" : "dark";
+  const handleThemeChange = (nextTheme: AppTheme) => {
+    if (nextTheme === theme) {
+      return;
+    }
+
     applyThemeToDocument(nextTheme);
     persistTheme(nextTheme);
     setTheme(nextTheme);
@@ -207,8 +204,6 @@ export default function TopBar({
   const mobileSearchWrapperClassName =
     "relative h-10 transition-[width] duration-200 ease-out sm:hidden";
 
-  const themeToggleLabel =
-    theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
   const isHomepageTransparent =
     isHomepage && !isHomepageScrolled && !isSearchOpen;
   const headerPositionClass = isHomepage
@@ -372,15 +367,12 @@ export default function TopBar({
               </div>
             ) : null}
 
-            <button
-              type="button"
-              onClick={handleThemeToggle}
-              className={`rounded-full p-2 transition-colors ${transparentControlClass}`}
-              aria-label={isMounted ? themeToggleLabel : "Toggle theme"}
-            >
-              <SunIcon className="hidden size-6 dark:block text-foreground" />
-              <MoonStarsIcon className="size-6 dark:hidden text-foreground" />
-            </button>
+            <OffCanvasMenu
+              theme={theme}
+              onThemeChange={handleThemeChange}
+              controlClassName={transparentControlClass}
+              topBarIsSpacious={isHomepageTransparent}
+            />
           </div>
         </div>
       </div>
