@@ -136,6 +136,21 @@ export function VideoPlayer({
     }));
   }, []);
 
+  const play = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    try {
+      if (video.paused) await video.play();
+      else video.pause();
+    } catch (error) {
+      const playbackError =
+        error instanceof Error ? error : new Error("Playback was blocked.");
+      setPlaybackError(playbackError);
+      onError?.(playbackError);
+    }
+  }, [onError]);
+
   useEffect(() => {
     if (!videoElement) return;
 
@@ -280,21 +295,6 @@ export function VideoPlayer({
     return () =>
       document.removeEventListener("fullscreenchange", syncFullscreen);
   }, []);
-
-  const play = useCallback(async () => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    try {
-      if (video.paused) await video.play();
-      else video.pause();
-    } catch (error) {
-      const playbackError =
-        error instanceof Error ? error : new Error("Playback was blocked.");
-      setPlaybackError(playbackError);
-      onError?.(playbackError);
-    }
-  }, [onError]);
 
   const handleVideoClick = useCallback(() => {
     if (isMobile) return;
