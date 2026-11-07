@@ -15,7 +15,10 @@ import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import AppImage from "@/components/ui/app-image";
 import { Input } from "@/components/ui/input";
 import OffCanvasMenu from "@/components/navigation/off-canvas-menu";
-import { useHomepageScroll } from "@/components/navigation/homepage-scroll-provider";
+import {
+  HERO_SCROLL_THRESHOLD,
+  useHomepageScroll,
+} from "@/components/navigation/homepage-scroll-provider";
 import {
   applyThemeToDocument,
   getResolvedTheme,
@@ -41,7 +44,9 @@ export default function TopBar({
 }: TopBarProps) {
   const pathname = usePathname();
   const isHomepage = pathname === "/";
-  const { isHomepageScrolled, shouldSlideIn } = useHomepageScroll();
+  const isAboutPage = pathname === "/about" || pathname === "/about/";
+  const isHeroPage = isHomepage || isAboutPage;
+  const { isHomepageScrolled } = useHomepageScroll();
   const searchEnabled = typeof onSearchValueChange === "function";
   const [theme, setTheme] = useState<AppTheme>("dark");
   const [isDesktopSearchOpen, setIsDesktopSearchOpen] = useState(false);
@@ -50,7 +55,29 @@ export default function TopBar({
   const desktopSearchRef = useRef<HTMLInputElement>(null);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
   const mobileSearchId = useId();
+  const headerRef = useRef<HTMLElement>(null);
+  const previousHeaderTransparencyRef = useRef<boolean | null>(null);
+  const headerAnimationRef = useRef<Animation | null>(null);
+  const headerAnimationTargetRef = useRef<boolean | null>(null);
   const isSearchOpen = isDesktopSearchOpen || isMobileSearchOpen;
+  const [isAboutScrolled, setIsAboutScrolled] = useState(false);
+  const [isHeaderPresentedTransparent, setIsHeaderPresentedTransparent] =
+    useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!isAboutPage) {
+      setIsAboutScrolled(false);
+      return;
+    }
+
+    const handleScroll = () => {
+      setIsAboutScrolled(window.scrollY > HERO_SCROLL_THRESHOLD);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [isAboutPage]);
 
   useEffect(() => {
     const syncTheme = () => {
@@ -204,31 +231,112 @@ export default function TopBar({
   const mobileSearchWrapperClassName =
     "relative h-10 transition-[width] duration-200 ease-out sm:hidden";
 
-  const isHomepageTransparent =
-    isHomepage && !isHomepageScrolled && !isSearchOpen;
-  const headerPositionClass = isHomepage
-    ? isHomepageScrolled
-      ? "fixed inset-x-0 top-0"
-      : "absolute inset-x-0 top-0"
+  const isHeroScrolled = isHomepage ? isHomepageScrolled : isAboutScrolled;
+  const isHeroTransparent = isHeroPage && !isHeroScrolled && !isSearchOpen;
+
+  useEffect(() => {
+    if (!isHeroPage) {
+      previousHeaderTransparencyRef.current = null;
+      headerAnimationRef.current?.cancel();
+      headerAnimationRef.current = null;
+      headerAnimationTargetRef.current = null;
+      setIsHeaderPresentedTransparent(null);
+      return;
+    }
+
+    const previousIsTransparent = previousHeaderTransparencyRef.current;
+    previousHeaderTransparencyRef.current = isHeroTransparent;
+
+    if (previousIsTransparent === null) {
+      setIsHeaderPresentedTransparent(isHeroTransparent);
+      return;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      headerAnimationRef.current?.cancel();
+      headerAnimationRef.current = null;
+      headerAnimationTargetRef.current = null;
+      setIsHeaderPresentedTransparent(isHeroTransparent);
+      return;
+    }
+
+    const currentAnimation = headerAnimationRef.current;
+    if (currentAnimation?.playState === "running") {
+      headerAnimationTargetRef.current = isHeroTransparent;
+      if (!isHeroTransparent) {
+        setIsHeaderPresentedTransparent(false);
+      }
+      currentAnimation.reverse();
+      return;
+    }
+
+    const header = headerRef.current;
+    if (!header || previousIsTransparent === isHeroTransparent) {
+      return;
+    }
+
+    headerAnimationTargetRef.current = isHeroTransparent;
+    if (!isHeroTransparent) {
+      setIsHeaderPresentedTransparent(false);
+    }
+
+    const keyframes = isHeroTransparent
+      ? [
+          { transform: "translateY(0) translateZ(0)" },
+          { transform: "translateY(-100%) translateZ(0)" },
+        ]
+      : [
+          { transform: "translateY(-100%) translateZ(0)" },
+          { transform: "translateY(0) translateZ(0)" },
+        ];
+    const animation = header.animate(keyframes, {
+      duration: 500,
+      easing: "ease-out",
+    });
+    headerAnimationRef.current = animation;
+    animation.onfinish = () => {
+      if (headerAnimationRef.current === animation) {
+        headerAnimationRef.current = null;
+        const target = headerAnimationTargetRef.current;
+        headerAnimationTargetRef.current = null;
+        animation.cancel();
+        if (target !== null) {
+          setIsHeaderPresentedTransparent(target);
+        }
+      }
+    };
+  }, [isHeroPage, isHeroTransparent]);
+
+  useEffect(
+    () => () => {
+      headerAnimationRef.current?.cancel();
+    },
+    [],
+  );
+
+  const headerSurfaceIsTransparent = isHeroPage
+    ? isHeaderPresentedTransparent ?? isHeroTransparent
+    : false;
+  const headerPositionClass = isHeroPage
+    ? headerSurfaceIsTransparent
+      ? "absolute inset-x-0 top-0"
+      : "fixed inset-x-0 top-0"
     : "sticky top-0";
-  const headerSurfaceClass = isHomepageTransparent
+  const headerSurfaceClass = headerSurfaceIsTransparent
     ? "border-transparent bg-transparent backdrop-blur-none"
     : "border-border bg-background/90 backdrop-blur-xl";
-  const headerSlideClass =
-    isHomepageScrolled && !shouldSlideIn
-      ? "-translate-y-full"
-      : "translate-y-0";
-  const transparentControlClass = isHomepageTransparent
+  const transparentControlClass = headerSurfaceIsTransparent
     ? "bg-transparent hover:bg-muted/40"
     : "bg-muted/50 hover:bg-muted";
 
   return (
     <header
-      className={`z-30 w-full border-b transform-gpu will-change-transform transition-[background-color,border-color,backdrop-filter,transform] duration-500 ease-out motion-reduce:transition-none ${isHomepageTransparent ? "dark" : ""} ${headerPositionClass} ${headerSurfaceClass} ${headerSlideClass}`}
+      ref={headerRef}
+      className={`z-30 w-full border-b transform-gpu will-change-transform ${headerSurfaceIsTransparent ? "dark" : ""} ${headerPositionClass} ${headerSurfaceClass}`}
     >
       <div
         className={`mx-auto w-full max-w-7xl px-4 ${
-          isHomepageTransparent ? "py-6" : "py-3"
+          headerSurfaceIsTransparent ? "py-6" : "py-3"
         }`}
       >
         <div className="relative flex items-center gap-4">
@@ -371,7 +479,6 @@ export default function TopBar({
               theme={theme}
               onThemeChange={handleThemeChange}
               controlClassName={transparentControlClass}
-              topBarIsSpacious={isHomepageTransparent}
             />
           </div>
         </div>

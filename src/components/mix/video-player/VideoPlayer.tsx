@@ -6,10 +6,10 @@ import {
   ArrowCounterClockwiseIcon,
   PauseIcon,
   PlayIcon,
-  CircleNotchIcon,
 } from "@phosphor-icons/react";
 
 import AppImage from "@/components/ui/app-image";
+import LoadingSpinner from "@/components/ui/loading-spinner";
 import { useCast } from "@/hooks/use-cast";
 import { usePlayer } from "@/hooks/use-player";
 import {
@@ -455,7 +455,13 @@ export function VideoPlayer({
           )}
           <span className="absolute inset-0 bg-black/10" />
           <span className="relative flex size-16 items-center justify-center rounded-full bg-[var(--my-light-blue)] text-white shadow-lg transition-transform hover:scale-105">
-            <AppImage src="/icons/play-custom.svg" alt="" width={30} height={30} className="brightness-0 invert" />
+            <AppImage
+              src="/icons/play-custom.svg"
+              alt=""
+              width={30}
+              height={30}
+              className="brightness-0 invert"
+            />
           </span>
         </button>
       ) : (
@@ -475,7 +481,10 @@ export function VideoPlayer({
           />
           {state.isBuffering && (
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-              <CircleNotchIcon className="animate-spin text-white" size={30} />
+              <LoadingSpinner
+                label="Buffering video"
+                className="size-[30px] text-white"
+              />
             </div>
           )}
           <PlayerControls

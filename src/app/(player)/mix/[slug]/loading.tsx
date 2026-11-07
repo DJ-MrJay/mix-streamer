@@ -1,5 +1,5 @@
-import { MixDetailSkeleton } from "@/components/mix/page-skeletons";
+import PageLoader from "@/components/ui/page-loader";
 
 export default function Loading() {
-  return <MixDetailSkeleton mediaType="audio" />;
+  return <PageLoader label="Loading mix" />;
 }

@@ -1,28 +1,57 @@
 import type { Metadata } from "next";
+import FixedHero from "@/components/layout/fixed-hero";
 
 export const metadata: Metadata = {
   title: "About | DJ Mr. Jay Mixtapes",
-  description: "About DJ Mr. Jay Mixtapes.",
+  description:
+    "Discover DJ Mr. Jay's free, exclusive mixes spanning genres and eras.",
 };
 
 export default function AboutPage() {
   return (
     <div>
-      <section className="home-hero dark relative overflow-hidden bg-background">
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-transparent" />
-        <div className="home-hero-inner relative mx-auto flex max-w-7xl items-end px-4 pt-8 pb-10 md:pb-12">
-          <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
-              The Incredible
-            </p>
-            <h1 className="text-4xl font-black tracking-tight text-foreground md:text-6xl">
-              About DJ Mr. Jay
-            </h1>
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-              More about DJ Mr. Jay and the story behind the mixes is coming
-              soon.
-            </p>
-          </div>
+      <FixedHero
+        image="/djmrjay-hero-2.jpg"
+        className="about-hero dark flex items-end"
+      >
+        <div>
+          <h1 className="text-4xl font-black tracking-tight text-foreground md:text-6xl">
+            About DJ Mr. Jay
+          </h1>
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+            The Incredible.
+          </p>
+        </div>
+      </FixedHero>
+      <section className="relative z-10 w-full border-t border-border bg-background">
+        <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-12 text-base leading-relaxed text-foreground/90 md:py-16 md:text-lg">
+          <p>
+            After years of reading the crowd and a lifetime of music in my head, I now
+            create exclusive mixes for everyone to enjoy, completely free. No
+            tickets or cover charge, just seamless sets spanning genres and eras.
+            Tune in, turn it up, and enjoy the groove.
+          </p>
+          <p>
+            If a mix moves you, spread the vibe with the share buttons. Tips are
+            always appreciated via{" "}
+            <a
+              href="mailto:djmrjay@gmail.com"
+              className="font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              PayPal
+            </a>{" "}
+            or request an M-Pesa number on{" "}
+            <a
+              href="https://wa.me/djmrjay"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              WhatsApp
+            </a>
+            .
+          </p>
+          <p>Need a special set? Just holla and we can make it happen. Enjoy!</p>
         </div>
       </section>
     </div>

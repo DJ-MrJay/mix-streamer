@@ -28,12 +28,10 @@ export default function OffCanvasMenu({
   theme,
   onThemeChange,
   controlClassName,
-  topBarIsSpacious,
 }: {
   theme: AppTheme;
   onThemeChange: (theme: AppTheme) => void;
   controlClassName: string;
-  topBarIsSpacious: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [panelPosition, setPanelPosition] = useState<{
@@ -69,7 +67,8 @@ export default function OffCanvasMenu({
     });
   }, []);
 
-  // Track size changes of the header/trigger while open.
+  // Keep the panel anchored while scrolling so it does not follow a collapsing
+  // or disappearing header.
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -81,12 +80,10 @@ export default function OffCanvasMenu({
     const raf = requestAnimationFrame(updatePanelPosition);
 
     window.addEventListener("resize", updatePanelPosition);
-    window.addEventListener("scroll", updatePanelPosition, { passive: true });
 
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", updatePanelPosition);
-      window.removeEventListener("scroll", updatePanelPosition);
     };
   }, [isOpen, updatePanelPosition]);
 
@@ -197,7 +194,7 @@ export default function OffCanvasMenu({
                         key={href}
                         href={href}
                         onClick={() => setIsOpen(false)}
-                        className="flex min-h-11 items-center gap-4 text-lg font-medium text-foreground transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="flex min-h-11 items-center gap-4 text-lg font-bold text-foreground transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         <Icon
                           weight="bold"
@@ -212,7 +209,7 @@ export default function OffCanvasMenu({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setIsOpen(false)}
-                      className="flex min-h-11 items-center gap-4 text-lg font-medium text-foreground transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="flex min-h-11 items-center gap-4 text-lg font-bold text-foreground transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       <ChatCircleDotsIcon
                         weight="bold"
@@ -244,7 +241,7 @@ export default function OffCanvasMenu({
                         onClick={() => onThemeChange("light")}
                         className={`flex py-2 items-center justify-center gap-2 rounded-full font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                           theme === "light"
-                            ? "bg-background text-foreground shadow-sm"
+                            ? "bg-foreground text-background shadow-sm"
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
@@ -272,14 +269,14 @@ export default function OffCanvasMenu({
                       <Link
                         href="/terms/"
                         onClick={() => setIsOpen(false)}
-                        className="rounded-md py-2 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="rounded-md py-2 text-sm text-muted-foreground hover:text-foreground font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         Terms of Use
                       </Link>
                       <Link
                         href="/dmca/"
                         onClick={() => setIsOpen(false)}
-                        className="rounded-md py-2 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="rounded-md py-2 text-sm text-muted-foreground hover:text-foreground font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         DMCA Policy
                       </Link>
@@ -287,7 +284,7 @@ export default function OffCanvasMenu({
                     <Link
                       href="/privacy/"
                       onClick={() => setIsOpen(false)}
-                      className="h-fit rounded-md py-2 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="h-fit rounded-md py-2 text-sm text-muted-foreground hover:text-foreground font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       Privacy Policy
                     </Link>

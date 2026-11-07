@@ -3,12 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  MusicNotesSimpleIcon,
-  CircleNotchIcon,
-  VideoCameraIcon,
-} from "@phosphor-icons/react";
+import { MusicNotesSimpleIcon, VideoCameraIcon } from "@phosphor-icons/react";
 
+import LoadingSpinner from "@/components/ui/loading-spinner";
 import { usePlayer } from "@/hooks/use-player";
 import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixHref } from "@/lib/mix-routes";
@@ -187,7 +184,10 @@ export default function MixCard({
                 {isVideo ? (
                   <VideoCameraIcon size={48} className="mb-2 text-white/35" />
                 ) : (
-                  <MusicNotesSimpleIcon size={48} className="mb-2 text-white/35" />
+                  <MusicNotesSimpleIcon
+                    size={48}
+                    className="mb-2 text-white/35"
+                  />
                 )}
               </div>
             )}
@@ -201,7 +201,10 @@ export default function MixCard({
             >
               <div className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/85 text-my-light-blue">
                 {isCurrentlyLoading ? (
-                  <CircleNotchIcon size={18} className="animate-spin" />
+                  <LoadingSpinner
+                    label="Loading mix"
+                    className="size-[18px] text-current"
+                  />
                 ) : isCurrentlyPlaying && !isVideo ? (
                   <AudioCardIcon name="pause" size={18} />
                 ) : (
@@ -273,7 +276,10 @@ export default function MixCard({
               {isVideo ? (
                 <VideoCameraIcon size={64} className="mb-2 text-white/35" />
               ) : (
-                <MusicNotesSimpleIcon size={64} className="mb-2 text-white/35" />
+                <MusicNotesSimpleIcon
+                  size={64}
+                  className="mb-2 text-white/35"
+                />
               )}
             </div>
           )}
@@ -291,7 +297,10 @@ export default function MixCard({
           >
             <div className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-white/85 text-my-light-blue shadow-2xl transition-transform md:group-hover:scale-110">
               {isCurrentlyLoading ? (
-                <CircleNotchIcon size={28} className="animate-spin" />
+                <LoadingSpinner
+                  label="Loading mix"
+                  className="size-7 text-current"
+                />
               ) : isCurrentlyPlaying && !isVideo ? (
                 <AudioCardIcon name="pause" size={28} />
               ) : (
@@ -316,7 +325,10 @@ export default function MixCard({
           {/* Loading badge */}
           {!isVideo && isCurrentTrack && isCurrentlyLoading && (
             <div className="absolute top-2 left-2 flex items-center gap-2 rounded-full bg-black/80 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
-              <div className="h-2 w-2 rounded-full bg-orange-500 animate-pulse" />
+              <LoadingSpinner
+                label="Loading mix"
+                className="size-3 text-orange-500"
+              />
               <span>LOADING</span>
             </div>
           )}

@@ -6,6 +6,7 @@ import {
   faXTwitter,
   faMixcloud,
 } from "@fortawesome/free-brands-svg-icons";
+import type { RefObject } from "react";
 
 type SocialLink = {
   href: string;
@@ -39,13 +40,20 @@ const socialLinks: SocialLink[] = [
   },
 ];
 
-export default function SiteFooter() {
+export default function SiteFooter({
+  footerRef,
+  className = "",
+}: {
+  footerRef?: RefObject<HTMLElement | null>;
+  className?: string;
+}) {
   const year = new Date().getFullYear();
 
   return (
     <footer
+      ref={footerRef}
       data-player-footer
-      className="border-t border-border bg-background px-4 py-6 text-center text-muted-foreground"
+      className={`relative z-10 border-t border-border bg-background px-4 py-6 text-center text-muted-foreground ${className}`}
     >
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-2">
         <div className="flex items-center justify-center gap-4 text-xl">

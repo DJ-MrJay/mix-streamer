@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CircleNotchIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
+import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
 
+import LoadingSpinner from "@/components/ui/loading-spinner";
 import { cn } from "@/lib/utils";
 
 type ShareButtonProps = {
@@ -109,7 +110,10 @@ export default function ShareButton({
         className="inline-flex items-center gap-2 rounded-sm bg-card p-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-70 sm:px-6"
       >
         {isPending ? (
-          <CircleNotchIcon className="size-5 animate-spin" />
+          <LoadingSpinner
+            label="Preparing share link"
+            className="size-5 text-current"
+          />
         ) : (
           <PaperPlaneTiltIcon className="size-5" />
         )}

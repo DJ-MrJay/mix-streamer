@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { useDeferredValue } from "react";
 
+import FixedHero from "@/components/layout/fixed-hero";
 import MixCard from "@/components/mix/mix-card";
 import { useTopBarSearch } from "@/components/navigation/top-bar-provider";
 import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
@@ -90,26 +91,23 @@ const getSearchableText = (
 
 const HomeHero = () => {
   return (
-    <section className="home-hero dark relative overflow-hidden bg-background">
-      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-transparent" />
-      <div className="home-hero-inner relative mx-auto flex max-w-7xl items-end px-4 pt-8 pb-10 md:pb-12">
-        <div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
-            The Incredible
-          </p>
-          <h1 className="sr-only">DJ Mr. Jay Mixtapes</h1>
-          <TextGenerateEffect
-            aria-hidden="true"
-            className="mb-3 max-w-2xl text-3xl font-black tracking-tight text-foreground md:text-5xl"
-            words="DJ Mr. Jay Mixtapes"
-          />
-          <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            Curated mixes for the drive, the dance floor, and every moment that
-            calls for the perfect next track.
-          </p>
-        </div>
+    <FixedHero image="/djmrjay-hero.jpg" className="home-hero dark flex items-end">
+      <div>
+        <p className="mb-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
+          The Incredible
+        </p>
+        <h1 className="sr-only">DJ Mr. Jay Mixtapes</h1>
+        <TextGenerateEffect
+          aria-hidden="true"
+          className="mb-3 max-w-2xl text-3xl font-black tracking-tight text-foreground md:text-5xl"
+          words="DJ Mr. Jay Mixtapes"
+        />
+        <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+          Curated mixes for the drive, the dance floor, and every moment that
+          calls for the perfect next track.
+        </p>
       </div>
-    </section>
+    </FixedHero>
   );
 };
 
@@ -267,107 +265,113 @@ export default function MixGrid({
       {isSearchView ? null : <HomeHero />}
 
       <div
-        className={`mx-auto flex w-full max-w-7xl flex-col px-4 ${contentSpacingClass}`}
+        className={`relative z-10 w-full bg-background ${
+          isSearchView ? "" : "border-t border-border"
+        }`}
       >
-        {isSearchResultsView ? (
-          <p className="mb-4 text-sm font-medium text-muted-foreground">
-            {resultCountLabel}
-          </p>
-        ) : null}
-
-        {filteredMixes.length ? (
-          isSearchView ? (
-            renderMixGrid(filteredMixes)
-          ) : (
-            <div className="space-y-12">
-              {homeSections.map((section) => (
-                <section
-                  key={section.id}
-                  aria-labelledby={section.id}
-                  className="space-y-4"
-                >
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h2
-                      id={section.id}
-                      className="text-2xl font-black text-foreground"
-                    >
-                      {section.title}
-                    </h2>
-                    {section.showAllHref ? (
-                      <Link
-                        href={section.showAllHref}
-                        className="shrink-0 text-base font-semibold text-foreground no-underline transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        Show all
-                      </Link>
-                    ) : null}
-                  </div>
-
-                  {renderSectionMixes(
-                    section.mixes,
-                    section.mobileLayout,
-                    homeSectionCardLimits[section.id],
-                  )}
-                </section>
-              ))}
-
-              <section aria-labelledby="browse-archive" className="space-y-4">
-                <h2
-                  id="browse-archive"
-                  className="text-2xl font-black text-foreground"
-                >
-                  Browse the crates
-                </h2>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {browseLinks.map((link) => {
-                    const Icon = link.icon;
-
-                    return (
-                      <Link
-                        key={link.href}
-                        href={link.href}
-                        className="group flex items-center justify-between rounded-lg border border-border bg-card/80 px-4 py-4 text-foreground transition hover:bg-muted"
-                      >
-                        <span className="flex min-w-0 items-center gap-3">
-                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-muted-foreground">
-                            <Icon className="size-5" />
-                          </span>
-                          <span className="truncate text-base font-semibold">
-                            {link.title}
-                          </span>
-                        </span>
-                        <ArrowRightIcon className="size-5 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
-                      </Link>
-                    );
-                  })}
-                </div>
-              </section>
-            </div>
-          )
-        ) : (
-          <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl bg-card/80 px-6 text-center shadow-[0_24px_48px_rgba(0,0,0,0.18)]">
-            <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <MagnifyingGlassIcon className="size-6" />
-            </div>
-            <h2 className="text-lg font-semibold text-foreground">
-              No mixes found
-            </h2>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Try a different title, artist, track name, genre, or keyword from
-              the mix description.{" "}
-              <a
-                href="https://wa.me/254735990330"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline hover:text-foreground transition-colors"
-              >
-                Notify DJ Mr Jay
-              </a>{" "}
-              immediately if nothing works.
+        <div
+          className={`mx-auto flex w-full max-w-7xl flex-col px-4 ${contentSpacingClass}`}
+        >
+          {isSearchResultsView ? (
+            <p className="mb-4 text-sm font-medium text-muted-foreground">
+              {resultCountLabel}
             </p>
-          </div>
-        )}
+          ) : null}
+
+          {filteredMixes.length ? (
+            isSearchView ? (
+              renderMixGrid(filteredMixes)
+            ) : (
+              <div className="space-y-12">
+                {homeSections.map((section) => (
+                  <section
+                    key={section.id}
+                    aria-labelledby={section.id}
+                    className="space-y-4"
+                  >
+                    <div className="flex items-baseline justify-between gap-4">
+                      <h2
+                        id={section.id}
+                        className="text-2xl font-black text-foreground"
+                      >
+                        {section.title}
+                      </h2>
+                      {section.showAllHref ? (
+                        <Link
+                          href={section.showAllHref}
+                          className="shrink-0 text-base font-semibold text-foreground no-underline transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          Show all
+                        </Link>
+                      ) : null}
+                    </div>
+
+                    {renderSectionMixes(
+                      section.mixes,
+                      section.mobileLayout,
+                      homeSectionCardLimits[section.id],
+                    )}
+                  </section>
+                ))}
+
+                <section aria-labelledby="browse-archive" className="space-y-4">
+                  <h2
+                    id="browse-archive"
+                    className="text-2xl font-black text-foreground"
+                  >
+                    Browse the crates
+                  </h2>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {browseLinks.map((link) => {
+                      const Icon = link.icon;
+
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          className="group flex items-center justify-between rounded-lg border border-border bg-card/80 px-4 py-4 text-foreground transition hover:bg-muted"
+                        >
+                          <span className="flex min-w-0 items-center gap-3">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-muted-foreground">
+                              <Icon className="size-5" />
+                            </span>
+                            <span className="truncate text-base font-semibold">
+                              {link.title}
+                            </span>
+                          </span>
+                          <ArrowRightIcon className="size-5 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+            )
+          ) : (
+            <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl bg-card/80 px-6 text-center shadow-[0_24px_48px_rgba(0,0,0,0.18)]">
+              <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <MagnifyingGlassIcon className="size-6" />
+              </div>
+              <h2 className="text-lg font-semibold text-foreground">
+                No mixes found
+              </h2>
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                Try a different title, artist, track name, genre, or keyword
+                from the mix description.{" "}
+                <a
+                  href="https://wa.me/254735990330"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline transition-colors hover:text-foreground"
+                >
+                  Notify DJ Mr Jay
+                </a>{" "}
+                immediately if nothing works.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </>
   );

@@ -1,5 +1,5 @@
-import { HomePageSkeleton } from "@/components/mix/page-skeletons";
+import PageLoader from "@/components/ui/page-loader";
 
 export default function Loading() {
-  return <HomePageSkeleton />;
+  return <PageLoader label="Loading home page" />;
 }

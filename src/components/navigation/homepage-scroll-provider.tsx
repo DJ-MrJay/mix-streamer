@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
-const HOMEPAGE_SCROLL_THRESHOLD = 100;
+export const HERO_SCROLL_THRESHOLD = 100;
 const HOMEPAGE_TOP_REVEAL_DELAY = 10_000;
 
 type HomepageScrollContextValue = {
@@ -93,7 +93,7 @@ export default function HomepageScrollProvider({
 
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      const nextIsScrolled = currentScrollY > HOMEPAGE_SCROLL_THRESHOLD;
+      const nextIsScrolled = currentScrollY > HERO_SCROLL_THRESHOLD;
       const isAtHeroTop = currentScrollY <= 0;
 
       if (isAtHeroTop) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 import SiteFooter from "@/components/layout/site-footer";
@@ -22,12 +23,35 @@ export default function PlayerLayoutShell({
 }) {
   const pathname = usePathname();
   const hidePlayerBar = shouldHidePlayerBar(pathname);
-  const mainPaddingClass = pathname === "/" ? "" : "pb-12";
+  const isAboutPage = pathname === "/about" || pathname === "/about/";
+  const footerRef = useRef<HTMLElement>(null);
+  const [isAboutFooterVisible, setIsAboutFooterVisible] = useState(false);
+  const mainPaddingClass =
+    pathname === "/" || isAboutPage ? "" : "pb-12";
+
+  useEffect(() => {
+    if (!isAboutPage) {
+      setIsAboutFooterVisible(false);
+      return;
+    }
+
+    const footer = footerRef.current;
+    if (!footer) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsAboutFooterVisible(entry.isIntersecting);
+    });
+
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [isAboutPage]);
 
   return (
     <div
       className={`flex min-h-dvh flex-col bg-background text-foreground ${
-        hidePlayerBar
+        hidePlayerBar || isAboutPage
           ? ""
           : "pb-[calc(var(--player-bar-height)+env(safe-area-inset-bottom))]"
       }`}
@@ -37,10 +61,28 @@ export default function PlayerLayoutShell({
           searchMixes={searchMixes}
           tracklistsBySlug={tracklistsBySlug}
         >
-          <main className={`flex-1 ${mainPaddingClass}`}>{children}</main>
+          <main
+            className={`flex-1 ${mainPaddingClass} ${
+              isAboutPage ? "bg-background" : ""
+            }`}
+          >
+            {children}
+          </main>
         </TopBarProvider>
-        <SiteFooter />
-        {hidePlayerBar ? null : <PlayerBar availableMixes={searchMixes} />}
+        <SiteFooter
+          footerRef={footerRef}
+          className={
+            isAboutPage
+              ? "pb-[calc(1.5rem+var(--player-bar-height)+env(safe-area-inset-bottom))]"
+              : ""
+          }
+        />
+        {hidePlayerBar ? null : (
+          <PlayerBar
+            availableMixes={searchMixes}
+            isPageVisible={!isAboutPage || isAboutFooterVisible}
+          />
+        )}
       </HomepageScrollProvider>
     </div>
   );

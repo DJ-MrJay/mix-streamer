@@ -13,7 +13,6 @@ import type { MixRecord } from "@/types/mix";
 import {
   ScreencastIcon,
   SpeedometerIcon,
-  CircleNotchIcon,
   MusicNotesSimpleIcon,
   SpeakerSimpleHighIcon,
   SpeakerSimpleLowIcon,
@@ -22,6 +21,7 @@ import {
   CheckIcon,
   PaperPlaneTiltIcon,
 } from "@phosphor-icons/react";
+import LoadingSpinner from "@/components/ui/loading-spinner";
 
 const PLAYBACK_RATES = [0.9, 0.95, 1, 1.05, 1.1];
 // Below (or at) this level, show the "low" speaker icon.
@@ -104,15 +104,19 @@ const shouldIgnorePlayerShortcut = (target: EventTarget | null) => {
 
 export default function PlayerBar({
   availableMixes = [],
+  isPageVisible = true,
 }: {
   availableMixes?: MixRecord[];
+  isPageVisible?: boolean;
 }) {
   const pathname = usePathname();
   const { isHomepageScrolled, shouldRevealAtTop, shouldSlideIn } =
     useHomepageScroll();
   const isHomepage = pathname === "/";
   const isPlayerVisible =
-    !isHomepage || (shouldSlideIn && (isHomepageScrolled || shouldRevealAtTop));
+    isPageVisible &&
+    (!isHomepage ||
+      (shouldSlideIn && (isHomepageScrolled || shouldRevealAtTop)));
   const {
     currentTrack,
     isPlaying,
@@ -489,7 +493,10 @@ export default function PlayerBar({
                 }
               >
                 {isLoading ? (
-                  <CircleNotchIcon size={20} className="animate-spin" />
+                  <LoadingSpinner
+                    label="Loading playback"
+                    className="size-5 text-current"
+                  />
                 ) : isPlaying ? (
                   <AudioControlIcon name="pause" size={20} />
                 ) : (
@@ -603,7 +610,10 @@ export default function PlayerBar({
                 }
               >
                 {isLoading ? (
-                  <CircleNotchIcon size={20} className="animate-spin" />
+                  <LoadingSpinner
+                    label="Loading playback"
+                    className="size-5 text-current"
+                  />
                 ) : isPlaying ? (
                   <AudioControlIcon name="pause" size={20} />
                 ) : (

@@ -1,7 +1,8 @@
 "use client";
 
 import { usePlayer, type PlayerTrack } from "@/hooks/use-player";
-import { PlayIcon, PauseIcon, CircleNotchIcon } from "@phosphor-icons/react";
+import { PlayIcon, PauseIcon } from "@phosphor-icons/react";
+import LoadingSpinner from "@/components/ui/loading-spinner";
 
 export default function PlayButton({ mix }: { mix: PlayerTrack }) {
   const {
@@ -44,7 +45,7 @@ export default function PlayButton({ mix }: { mix: PlayerTrack }) {
       className="inline-flex items-center gap-2 rounded-sm bg-primary p-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:px-6"
     >
       {isCurrentLoading ? (
-        <CircleNotchIcon className="size-5 animate-spin" />
+        <LoadingSpinner label="Loading mix" className="size-5 text-current" />
       ) : isCurrent && isPlaying ? (
         <PauseIcon className="size-5" />
       ) : (
