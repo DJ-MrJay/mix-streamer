@@ -271,7 +271,7 @@ export default function MixCollectionPage({
               <div
                 role="menu"
                 aria-label="Sort mixes"
-                className="absolute top-full right-0 z-20 mt-2 w-[min(16rem,calc(100vw-2rem))] overflow-hidden rounded-sm border border-border bg-popover text-popover-foreground shadow-2xl"
+                className="absolute top-full right-0 z-20 mt-2 w-[min(16rem,calc(100vw-2rem))] overflow-hidden rounded-sm bg-popover text-popover-foreground shadow-2xl"
               >
                 <div className="border-b border-border px-4 py-3">
                   <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
