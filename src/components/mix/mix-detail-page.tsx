@@ -21,6 +21,7 @@ import {
   getMixesBySlug,
   getSimilarMixes,
   getSharedMixDescription,
+  getVideoMixes,
 } from "@/lib/mixes";
 import { toAbsoluteUrl } from "@/lib/site-url";
 import { getTracklistForMix } from "@/lib/tracklists";
@@ -118,13 +119,16 @@ export async function generateMixDetailMetadata({
 export default async function MixDetailPage({
   slug,
   mediaType,
+  autoPlayVideo = false,
 }: {
   slug: string;
   mediaType: MixMediaType;
+  autoPlayVideo?: boolean;
 }) {
-  const [mix, relatedMixes] = await Promise.all([
+  const [mix, relatedMixes, videoMixes] = await Promise.all([
     getMixBySlugAndMediaType(slug, mediaType),
     getMixesBySlug(slug),
+    mediaType === "video" ? getVideoMixes() : Promise.resolve([]),
   ]);
 
   if (!mix) {
@@ -147,6 +151,15 @@ export default async function MixDetailPage({
     null;
   const audioVersionHref = audioVersion ? getMixHref(audioVersion) : null;
   const videoVersionHref = videoVersion ? getMixHref(videoVersion) : null;
+  const nextVideoMixes =
+    mediaType === "video"
+      ? videoMixes.flatMap((candidateMix) => {
+          const href = getMixHref(candidateMix);
+          return candidateMix.id !== mix.id && href
+            ? [href]
+            : [];
+        })
+      : [];
 
   // Metadata line in the format: "Audio • 2017 • Hip-Hop/Rap • 1:20:00"
   const mediaTypeLabel = isVideo ? "Video" : "Audio";
@@ -202,6 +215,8 @@ export default async function MixDetailPage({
                     mixId={mix.id}
                     poster={mix.cover_image_url}
                     title={trackInfo.title}
+                    autoPlay={autoPlayVideo}
+                    nextMixes={nextVideoMixes}
                     className="rounded-none md:rounded-lg"
                   />
                 </div>

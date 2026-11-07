@@ -67,8 +67,6 @@ function AudioControlIcon({
   );
 }
 
-const normalizeGenre = (genre: string) => genre.trim().toLowerCase();
-
 const getPlayerTrack = (mix: MixRecord) => {
   const trackInfo = getDisplayTrackInfo(mix);
 
@@ -165,26 +163,12 @@ export default function PlayerBar({
       return;
     }
 
-    const currentGenres = new Set(
-      (currentTrack.genre ?? []).map(normalizeGenre).filter(Boolean),
-    );
-
-    if (!currentGenres.size) {
-      return;
-    }
-
     const handleEnded = () => {
       const eligibleMixes = availableMixes.filter((mix) => {
-        if (
-          mix.id === currentTrack.id ||
-          (mix.media_type ?? "audio") !== "audio"
-        ) {
-          return false;
-        }
-
-        return (mix.genre ?? [])
-          .map(normalizeGenre)
-          .some((genre) => currentGenres.has(genre));
+        return (
+          mix.id !== currentTrack.id &&
+          (mix.media_type ?? "audio") === "audio"
+        );
       });
 
       if (!eligibleMixes.length) {

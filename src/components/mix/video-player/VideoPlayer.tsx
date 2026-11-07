@@ -66,6 +66,7 @@ export function VideoPlayer({
   loop = false,
   className,
   resumeTime = 0,
+  autoPlay = false,
   onPlay,
   onPause,
   onEnded,
@@ -80,7 +81,7 @@ export function VideoPlayer({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastPersistedAtRef = useRef(0);
   const controlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [isActive, setIsActive] = useState(false);
+  const [isActive, setIsActive] = useState(autoPlay);
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(
     null,
   );
@@ -187,6 +188,7 @@ export function VideoPlayer({
       applyResumePosition(videoElement, resumeTime);
       syncState(videoElement);
       setPlaybackError(null);
+      if (autoPlay) void play();
     };
     const sync = () => syncState(videoElement);
 
@@ -223,6 +225,7 @@ export function VideoPlayer({
     };
   }, [
     loop,
+    autoPlay,
     onEnded,
     onError,
     onPause,
@@ -230,6 +233,7 @@ export function VideoPlayer({
     onResumeTimeChange,
     onClearResumeTime,
     onTimeUpdate,
+    play,
     persistProgress,
     resumeTime,
     sourceId,

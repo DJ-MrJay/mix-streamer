@@ -17,6 +17,7 @@ export type VideoPlayerProps = {
   loop?: boolean;
   className?: string;
   resumeTime?: number;
+  autoPlay?: boolean;
   onPlay?: () => void;
   onPause?: () => void;
   onEnded?: () => void;

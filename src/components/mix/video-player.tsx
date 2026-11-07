@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 
 import { VideoPlayer as CustomVideoPlayer } from "./video-player/VideoPlayer";
 
@@ -30,13 +31,18 @@ export default function VideoPlayer({
   mixId,
   poster,
   title,
+  autoPlay = false,
+  nextMixes = [],
   className,
 }: {
   mixId: string;
   poster: string | null;
   title: string;
+  autoPlay?: boolean;
+  nextMixes?: string[];
   className?: string;
 }) {
+  const router = useRouter();
   const resumeTime = useSyncExternalStore(
     subscribe,
     () => readResumeTime(mixId),
@@ -67,6 +73,11 @@ export default function VideoPlayer({
       window.localStorage.removeItem(key);
     } catch {}
   }, [mixId]);
+  const playNextMix = useCallback(() => {
+    if (!nextMixes.length) return;
+    const nextHref = nextMixes[Math.floor(Math.random() * nextMixes.length)];
+    router.replace(`${nextHref}?autoplay=1`, { scroll: false });
+  }, [nextMixes, router]);
 
   return (
     <CustomVideoPlayer
@@ -75,6 +86,8 @@ export default function VideoPlayer({
       poster={poster}
       title={title}
       className={className}
+      autoPlay={autoPlay}
+      onEnded={playNextMix}
       resumeTime={resumeTime}
       onResumeTimeChange={persist}
       onClearResumeTime={clearResume}

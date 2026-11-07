@@ -13,9 +13,17 @@ export async function generateMetadata({
 
 export default async function VideoMixPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ autoplay?: string | string[] }>;
 }) {
-  const { slug } = await params;
-  return <MixDetailPage slug={slug} mediaType="video" />;
+  const [{ slug }, { autoplay }] = await Promise.all([params, searchParams]);
+  return (
+    <MixDetailPage
+      slug={slug}
+      mediaType="video"
+      autoPlayVideo={autoplay === "1"}
+    />
+  );
 }
