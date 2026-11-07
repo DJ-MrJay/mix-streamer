@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 export default function FixedHero({
   image,
+  mobileImage,
   className,
   children,
 }: {
   image: string;
+  mobileImage?: string;
   className: string;
   children: ReactNode;
 }) {
@@ -34,7 +42,12 @@ export default function FixedHero({
         aria-hidden="true"
         className="hero-image-layer"
         data-visible={isVisible}
-        style={{ backgroundImage: `url("${image}")` }}
+        style={
+          {
+            "--hero-image": `url("${image}")`,
+            "--hero-mobile-image": `url("${mobileImage ?? image}")`,
+          } as CSSProperties
+        }
       />
       <div className="absolute inset-0 z-10 bg-gradient-to-t from-background via-background/75 to-transparent" />
       <div className="relative z-20 mx-auto w-full max-w-7xl px-4 pt-8 pb-10 md:pb-12">

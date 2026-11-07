@@ -91,7 +91,11 @@ const getSearchableText = (
 
 const HomeHero = () => {
   return (
-    <FixedHero image="/djmrjay-hero.jpg" className="home-hero dark flex items-end">
+    <FixedHero
+      image="/djmrjay-hero.jpg"
+      mobileImage="/djmrjay-hero-vert.jpg"
+      className="home-hero dark flex items-end"
+    >
       <div>
         <p className="mb-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
           The Incredible

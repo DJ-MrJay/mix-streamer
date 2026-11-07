@@ -231,12 +231,19 @@
     position: fixed;
     inset: 0;
     z-index: 0;
+    background-image: var(--hero-image);
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
     opacity: 0;
     pointer-events: none;
     transition: opacity 200ms ease-out;
+  }
+
+  @media (max-width: 767px) {
+    .hero-image-layer {
+      background-image: var(--hero-mobile-image, var(--hero-image));
+    }
   }
 
   .hero-image-layer[data-visible="true"] {

@@ -12,6 +12,7 @@ export default function AboutPage() {
     <div>
       <FixedHero
         image="/djmrjay-hero-2.jpg"
+        mobileImage="/djmrjay-hero-2-vert.jpg"
         className="about-hero dark flex items-end"
       >
         <div>
