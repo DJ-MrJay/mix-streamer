@@ -315,7 +315,7 @@ export default function TopBar({
   );
 
   const headerSurfaceIsTransparent = isHeroPage
-    ? isHeaderPresentedTransparent ?? isHeroTransparent
+    ? (isHeaderPresentedTransparent ?? isHeroTransparent)
     : false;
   const headerPositionClass = isHeroPage
     ? headerSurfaceIsTransparent

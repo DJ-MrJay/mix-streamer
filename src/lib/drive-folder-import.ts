@@ -69,7 +69,8 @@ export type DriveFolderImportResult = {
   syncMetadata: boolean;
 };
 
-const DRIVE_FOLDER_FIELDS = "nextPageToken, files(id, name, mimeType, modifiedTime)";
+const DRIVE_FOLDER_FIELDS =
+  "nextPageToken, files(id, name, mimeType, modifiedTime)";
 
 const collapseWhitespace = (value: string) => value.replace(/\s+/g, " ").trim();
 
@@ -77,7 +78,9 @@ const stripFileExtension = (fileName: string) =>
   fileName.replace(/\.[^./\\]+$/, "");
 
 const normalizeTitleFromFileName = (fileName: string) => {
-  const title = collapseWhitespace(stripFileExtension(fileName).replace(/_/g, " "));
+  const title = collapseWhitespace(
+    stripFileExtension(fileName).replace(/_/g, " "),
+  );
   return title || "Untitled Mix";
 };
 
@@ -158,8 +161,7 @@ const getConfiguredDriveFolderIds = ({
 
     return resolvedFolderId ? validateFolderId(resolvedFolderId) : null;
   };
-  const folderId =
-    resolveFolderId(folderIdOverride, configuredFolderIds);
+  const folderId = resolveFolderId(folderIdOverride, configuredFolderIds);
   const videoFolderId = resolveFolderId(
     videoFolderIdOverride,
     configuredVideoFolderIds,
@@ -199,7 +201,9 @@ const getUniqueDriveFolderSources = ({
   return folderSources;
 };
 
-const listDriveFolderFiles = async (folderId: string): Promise<DriveFolderFile[]> => {
+const listDriveFolderFiles = async (
+  folderId: string,
+): Promise<DriveFolderFile[]> => {
   const drive = getDrive();
   const files: DriveFolderFile[] = [];
   let pageToken: string | undefined;
@@ -277,7 +281,10 @@ export const importNewMixesFromDriveFolder = async ({
     folderIdOverride,
     videoFolderIdOverride,
   });
-  const folderSources = getUniqueDriveFolderSources({ folderId, videoFolderId });
+  const folderSources = getUniqueDriveFolderSources({
+    folderId,
+    videoFolderId,
+  });
   const driveFiles = (
     await Promise.all(
       folderSources.map((folderSource) =>

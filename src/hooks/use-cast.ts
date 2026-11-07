@@ -68,31 +68,29 @@ export function useCast({
     remote.addEventListener("connecting", sync);
     remote.addEventListener("connect", sync);
     remote.addEventListener("disconnect", sync);
-    remote
-      .watchAvailability(handleAvailability)
-      .catch(() => {
-        setStatus((current) =>
-          current.mediaKey === mediaKey
-            ? { ...current, available: false }
-            : current,
-        );
-      });
+    remote.watchAvailability(handleAvailability).catch(() => {
+      setStatus((current) =>
+        current.mediaKey === mediaKey
+          ? { ...current, available: false }
+          : current,
+      );
+    });
 
     return () => {
       remote.removeEventListener("connecting", sync);
       remote.removeEventListener("connect", sync);
       remote.removeEventListener("disconnect", sync);
       try {
-        void remote.cancelWatchAvailability?.(handleAvailability).catch(
-          (error: unknown) => {
+        void remote
+          .cancelWatchAvailability?.(handleAvailability)
+          .catch((error: unknown) => {
             if (!(error instanceof Error && error.name === "NotFoundError")) {
               console.error(
                 "Failed to cancel remote playback availability:",
                 error,
               );
             }
-          },
-        );
+          });
       } catch (error) {
         if (!(error instanceof Error && error.name === "NotFoundError")) {
           console.error(

@@ -41,12 +41,12 @@ export default function TermsPage() {
             2. Music and intellectual property
           </h2>
           <p>
-            Mixes contain sound recordings, compositions, performances,
-            artwork, names, and other material belonging to their
-            respective artists, labels, publishers, and other rights holders.
-            Those rights remain with their owners. Making a mix available here
-            does not transfer ownership or grant rights beyond the limited
-            permission to stream it through the site.
+            Mixes contain sound recordings, compositions, performances, artwork,
+            names, and other material belonging to their respective artists,
+            labels, publishers, and other rights holders. Those rights remain
+            with their owners. Making a mix available here does not transfer
+            ownership or grant rights beyond the limited permission to stream it
+            through the site.
           </p>
           <p>
             Unless you have separate permission from the relevant rights

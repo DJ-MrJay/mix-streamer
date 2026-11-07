@@ -26,8 +26,7 @@ export default function PlayerLayoutShell({
   const isAboutPage = pathname === "/about" || pathname === "/about/";
   const footerRef = useRef<HTMLElement>(null);
   const [isAboutFooterVisible, setIsAboutFooterVisible] = useState(false);
-  const mainPaddingClass =
-    pathname === "/" || isAboutPage ? "" : "pb-12";
+  const mainPaddingClass = pathname === "/" || isAboutPage ? "" : "pb-12";
 
   useEffect(() => {
     if (!isAboutPage) {

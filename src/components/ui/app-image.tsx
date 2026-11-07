@@ -1,8 +1,8 @@
-import Image, { type ImageProps } from 'next/image'
+import Image, { type ImageProps } from "next/image";
 
-import { cn } from '@/lib/utils'
+import { cn } from "@/lib/utils";
 
-type AppImageProps = ImageProps
+type AppImageProps = ImageProps;
 
 export default function AppImage({
   alt,
@@ -10,7 +10,7 @@ export default function AppImage({
   sizes,
   ...props
 }: AppImageProps) {
-  const resolvedSizes = sizes ?? (props.fill ? '100vw' : undefined)
+  const resolvedSizes = sizes ?? (props.fill ? "100vw" : undefined);
 
   return (
     <Image
@@ -19,5 +19,5 @@ export default function AppImage({
       sizes={resolvedSizes}
       className={cn(className)}
     />
-  )
+  );
 }

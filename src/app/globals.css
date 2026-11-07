@@ -208,14 +208,14 @@
   }
 
   @media (min-width: 640px) {
-  .mix-card-hover-halo.mix-halo-current::before,
-  .mix-list-hover-halo.mix-halo-current::before {
-    opacity: 1;
-    transform: scale(1);
-    background-color: transparent;
-    border: 2px solid var(--muted);
+    .mix-card-hover-halo.mix-halo-current::before,
+    .mix-list-hover-halo.mix-halo-current::before {
+      opacity: 1;
+      transform: scale(1);
+      background-color: transparent;
+      border: 2px solid var(--muted);
+    }
   }
-}
 
   .home-hero,
   .about-hero {
@@ -249,7 +249,6 @@
   .hero-image-layer[data-visible="true"] {
     opacity: 1;
   }
-
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -257,7 +256,6 @@
     animation: none;
     background-position: 0 0;
   }
-
 }
 
 @supports (height: 100svh) {

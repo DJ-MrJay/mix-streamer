@@ -1,28 +1,28 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import type { Database } from '@/types/supabase'
+import type { Database } from "@/types/supabase";
 
-let supabase: SupabaseClient<Database> | undefined
+let supabase: SupabaseClient<Database> | undefined;
 
 const getRequiredEnv = (key: string) => {
-  const value = process.env[key]?.trim()
+  const value = process.env[key]?.trim();
 
   if (!value) {
-    throw new Error(`${key} is not set`)
+    throw new Error(`${key} is not set`);
   }
 
-  return value
-}
+  return value;
+};
 
 export const getSupabase = (): SupabaseClient<Database> => {
   if (supabase) {
-    return supabase
+    return supabase;
   }
 
   supabase = createClient<Database>(
-    getRequiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
-    getRequiredEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY')
-  )
+    getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
+    getRequiredEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+  );
 
-  return supabase
-}
+  return supabase;
+};

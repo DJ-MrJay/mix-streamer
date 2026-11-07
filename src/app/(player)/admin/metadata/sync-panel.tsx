@@ -1,6 +1,6 @@
-'use client'
+"use client";
 
-import { useActionState } from 'react'
+import { useActionState } from "react";
 import {
   WarningIcon,
   CheckCircleIcon,
@@ -8,62 +8,62 @@ import {
   FolderPlusIcon,
   ArrowsClockwiseIcon,
   ShieldCheckIcon,
-} from '@phosphor-icons/react'
+} from "@phosphor-icons/react";
 
-import { Button } from '@/components/ui/button'
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { getMixHref } from '@/lib/mix-routes'
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { getMixHref } from "@/lib/mix-routes";
 
 import {
   type DriveImportActionState,
   type MetadataSyncActionState,
   runDriveFolderImportAction,
   runMetadataBatchSyncAction,
-} from './actions'
-import SubmitButton from './submit-button'
+} from "./actions";
+import SubmitButton from "./submit-button";
 
 const initialDriveImportActionState: DriveImportActionState = {
-  status: 'idle',
+  status: "idle",
   message: null,
   summary: null,
   importedMixes: [],
   metadataFailures: [],
-}
+};
 
 const initialMetadataSyncActionState: MetadataSyncActionState = {
-  status: 'idle',
+  status: "idle",
   message: null,
   summary: null,
   failures: [],
-}
+};
 
 const statusStyles = {
-  error: 'border-destructive/30 bg-destructive/10 text-destructive',
-  success: 'border-border bg-background/50 text-foreground',
-} as const
+  error: "border-destructive/30 bg-destructive/10 text-destructive",
+  success: "border-border bg-background/50 text-foreground",
+} as const;
 
 export default function MetadataSyncPanel({
   defaultFolderId,
   defaultVideoFolderId,
 }: {
-  defaultFolderId: string
-  defaultVideoFolderId: string
+  defaultFolderId: string;
+  defaultVideoFolderId: string;
 }) {
   const [importState, importFormAction] = useActionState(
     runDriveFolderImportAction,
-    initialDriveImportActionState
-  )
+    initialDriveImportActionState,
+  );
   const [metadataState, metadataFormAction] = useActionState(
     runMetadataBatchSyncAction,
-    initialMetadataSyncActionState
-  )
+    initialMetadataSyncActionState,
+  );
 
   return (
     <div className="space-y-6">
@@ -80,9 +80,9 @@ export default function MetadataSyncPanel({
             </CardTitle>
             <CardDescription className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
               Import brand-new audio and video files from your Google Drive
-              folders into Supabase, skip rows that already exist by{' '}
-              <code>drive_file_id</code>, and optionally sync metadata and
-              video thumbnails for the new rows immediately.
+              folders into Supabase, skip rows that already exist by{" "}
+              <code>drive_file_id</code>, and optionally sync metadata and video
+              thumbnails for the new rows immediately.
             </CardDescription>
           </div>
         </CardHeader>
@@ -98,14 +98,16 @@ export default function MetadataSyncPanel({
           <div className="rounded-2xl bg-background/50 p-4">
             <p className="font-medium text-foreground">Duplicate safety</p>
             <p className="mt-1">
-              Existing rows are skipped by Drive file ID to avoid duplicate imports.
+              Existing rows are skipped by Drive file ID to avoid duplicate
+              imports.
             </p>
           </div>
 
           <div className="rounded-2xl bg-background/50 p-4">
             <p className="font-medium text-foreground">Metadata follow-up</p>
             <p className="mt-1">
-              Run embedded metadata sync during import or later as a separate backfill.
+              Run embedded metadata sync during import or later as a separate
+              backfill.
             </p>
           </div>
         </CardContent>
@@ -170,7 +172,10 @@ export default function MetadataSyncPanel({
                     defaultChecked
                     className="size-4 rounded border-input bg-background"
                   />
-                  <span>Run metadata and video thumbnail sync for newly imported rows</span>
+                  <span>
+                    Run metadata and video thumbnail sync for newly imported
+                    rows
+                  </span>
                 </label>
               </div>
 
@@ -179,7 +184,11 @@ export default function MetadataSyncPanel({
                   idleText="Import from Drive"
                   pendingText="Importing from Drive..."
                 />
-                <Button type="reset" variant="outline" className="w-full sm:w-auto">
+                <Button
+                  type="reset"
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                >
                   Reset form
                 </Button>
               </div>
@@ -188,13 +197,13 @@ export default function MetadataSyncPanel({
             {importState.message ? (
               <div
                 className={`mt-5 rounded-2xl border px-4 py-4 text-sm ${
-                  importState.status === 'error'
+                  importState.status === "error"
                     ? statusStyles.error
                     : statusStyles.success
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  {importState.status === 'error' ? (
+                  {importState.status === "error" ? (
                     <WarningIcon className="mt-0.5 size-4 shrink-0" />
                   ) : (
                     <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-emerald-500" />
@@ -210,7 +219,7 @@ export default function MetadataSyncPanel({
                             Audio/media folder
                           </p>
                           <p className="mt-1 truncate text-sm text-foreground">
-                            {importState.summary.folderId ?? 'Not scanned'}
+                            {importState.summary.folderId ?? "Not scanned"}
                           </p>
                         </div>
 
@@ -219,7 +228,7 @@ export default function MetadataSyncPanel({
                             Video folder
                           </p>
                           <p className="mt-1 truncate text-sm text-foreground">
-                            {importState.summary.videoFolderId ?? 'Not scanned'}
+                            {importState.summary.videoFolderId ?? "Not scanned"}
                           </p>
                         </div>
 
@@ -311,14 +320,17 @@ export default function MetadataSyncPanel({
                             >
                               <p className="font-medium">{mix.title}</p>
                               <p className="mt-1 text-xs text-muted-foreground">
-                                {mix.mediaType ? `${mix.mediaType} | ` : ''}
+                                {mix.mediaType ? `${mix.mediaType} | ` : ""}
                                 {getMixHref({
                                   slug: mix.slug,
-                                  media_type: mix.mediaType === 'video' ? 'video' : 'audio',
-                                }) ?? 'No slug'}
+                                  media_type:
+                                    mix.mediaType === "video"
+                                      ? "video"
+                                      : "audio",
+                                }) ?? "No slug"}
                                 {mix.metadataStatus
                                   ? ` | ${mix.metadataStatus}`
-                                  : ''}
+                                  : ""}
                               </p>
                             </div>
                           ))}
@@ -332,16 +344,19 @@ export default function MetadataSyncPanel({
                           Metadata sync issues
                         </p>
 
-                        {importState.metadataFailures.slice(0, 5).map((failure) => (
-                          <p key={failure.mixId}>
-                            {failure.title}: {failure.error ?? 'Unknown error'}
-                          </p>
-                        ))}
+                        {importState.metadataFailures
+                          .slice(0, 5)
+                          .map((failure) => (
+                            <p key={failure.mixId}>
+                              {failure.title}:{" "}
+                              {failure.error ?? "Unknown error"}
+                            </p>
+                          ))}
 
                         {importState.metadataFailures.length > 5 ? (
                           <p>
-                            Showing 5 of {importState.metadataFailures.length} failed
-                            metadata sync results.
+                            Showing 5 of {importState.metadataFailures.length}{" "}
+                            failed metadata sync results.
                           </p>
                         ) : null}
                       </div>
@@ -361,7 +376,8 @@ export default function MetadataSyncPanel({
                 <span>Metadata backfill</span>
               </div>
               <CardDescription className="text-sm text-muted-foreground">
-                Repair or refresh embedded metadata for mixes already in Supabase.
+                Repair or refresh embedded metadata for mixes already in
+                Supabase.
               </CardDescription>
             </CardHeader>
 
@@ -411,7 +427,7 @@ export default function MetadataSyncPanel({
               {metadataState.message ? (
                 <div
                   className={`mt-5 rounded-2xl border px-4 py-4 text-sm ${
-                    metadataState.status === 'error'
+                    metadataState.status === "error"
                       ? statusStyles.error
                       : statusStyles.success
                   }`}
@@ -420,8 +436,8 @@ export default function MetadataSyncPanel({
 
                   {metadataState.summary ? (
                     <p className="mt-2 text-muted-foreground">
-                      Requested: {metadataState.summary.requested} | Succeeded:{' '}
-                      {metadataState.summary.succeeded} | Failed:{' '}
+                      Requested: {metadataState.summary.requested} | Succeeded:{" "}
+                      {metadataState.summary.succeeded} | Failed:{" "}
                       {metadataState.summary.failed}
                     </p>
                   ) : null}
@@ -430,13 +446,14 @@ export default function MetadataSyncPanel({
                     <div className="mt-3 space-y-1 text-xs leading-relaxed text-muted-foreground">
                       {metadataState.failures.slice(0, 5).map((failure) => (
                         <p key={failure.mixId}>
-                          {failure.mixId}: {failure.error ?? 'Unknown error'}
+                          {failure.mixId}: {failure.error ?? "Unknown error"}
                         </p>
                       ))}
 
                       {metadataState.failures.length > 5 ? (
                         <p>
-                          Showing 5 of {metadataState.failures.length} failed mixes.
+                          Showing 5 of {metadataState.failures.length} failed
+                          mixes.
                         </p>
                       ) : null}
                     </div>
@@ -459,23 +476,24 @@ export default function MetadataSyncPanel({
                 The importer scans the configured Drive audio/media folder and
                 optional video folder, filters to supported audio files and
                 browser-safe video files (<code>.mp4</code>, <code>.m4v</code>,
-                and <code>.webm</code>), and skips any row whose{' '}
+                and <code>.webm</code>), and skips any row whose{" "}
                 <code>drive_file_id</code> already exists in Supabase.
               </p>
 
               <p>
-                New rows get a generated slug immediately so they can link into the
-                existing detail-page and player flow without manual cleanup.
+                New rows get a generated slug immediately so they can link into
+                the existing detail-page and player flow without manual cleanup.
               </p>
 
               <p>
-                If you enable metadata sync, the importer parses embedded audio tags
-                and stores Drive-generated video frame thumbnails for video rows.
+                If you enable metadata sync, the importer parses embedded audio
+                tags and stores Drive-generated video frame thumbnails for video
+                rows.
               </p>
             </CardContent>
           </Card>
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -65,8 +65,7 @@ export default function VideoPlayer({
     fallbackResumeTimes.delete(key);
     try {
       window.localStorage.removeItem(key);
-    } catch {
-    }
+    } catch {}
   }, [mixId]);
 
   return (

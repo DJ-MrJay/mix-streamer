@@ -363,7 +363,7 @@ export default async function MixDetailPage({
                       key={similarMix.id}
                       mix={similarMix}
                       compact
-                      smallCover              
+                      smallCover
                     />
                   ))
                 ) : (

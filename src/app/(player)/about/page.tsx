@@ -27,10 +27,10 @@ export default function AboutPage() {
       <section className="relative z-10 w-full border-t border-border bg-background">
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-12 text-base leading-relaxed text-foreground/90 md:py-16 md:text-lg">
           <p>
-            After years of reading the crowd and a lifetime of music in my head, I now
-            create exclusive mixes for everyone to enjoy, completely free. No
-            tickets or cover charge, just seamless sets spanning genres and eras.
-            Tune in, turn it up, and enjoy the groove.
+            After years of reading the crowd and a lifetime of music in my head,
+            I now create exclusive mixes for everyone to enjoy, completely free.
+            No tickets or cover charge, just seamless sets spanning genres and
+            eras. Tune in, turn it up, and enjoy the groove.
           </p>
           <p>
             If a mix moves you, spread the vibe with the share buttons. Tips are
@@ -52,7 +52,9 @@ export default function AboutPage() {
             </a>
             .
           </p>
-          <p>Need a special set? Just holla and we can make it happen. Enjoy!</p>
+          <p>
+            Need a special set? Just holla and we can make it happen. Enjoy!
+          </p>
         </div>
       </section>
     </div>

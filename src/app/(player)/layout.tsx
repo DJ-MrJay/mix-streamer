@@ -11,10 +11,7 @@ export default async function PlayerLayout({
   const tracklistsBySlug = await getTracklistsForMixes(mixes);
 
   return (
-    <PlayerLayoutShell
-      searchMixes={mixes}
-      tracklistsBySlug={tracklistsBySlug}
-    >
+    <PlayerLayoutShell searchMixes={mixes} tracklistsBySlug={tracklistsBySlug}>
       {children}
     </PlayerLayoutShell>
   );

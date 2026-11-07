@@ -1,105 +1,105 @@
-'use server'
+"use server";
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath } from "next/cache";
 
-import { requireAdmin } from '@/lib/admin-session'
-import { importNewMixesFromDriveFolder } from '@/lib/drive-folder-import'
-import { syncMixMetadataBatch } from '@/lib/mix-metadata'
+import { requireAdmin } from "@/lib/admin-session";
+import { importNewMixesFromDriveFolder } from "@/lib/drive-folder-import";
+import { syncMixMetadataBatch } from "@/lib/mix-metadata";
 
 export type DriveImportActionState = {
-  status: 'idle' | 'success' | 'error'
-  message: string | null
+  status: "idle" | "success" | "error";
+  message: string | null;
   summary: {
-    folderId: string | null
-    videoFolderId: string | null
-    scannedFolders: number
-    scannedFiles: number
-    supportedMediaFiles: number
-    supportedAudioFiles: number
-    supportedVideoFiles: number
-    inserted: number
-    skippedExisting: number
-    skippedUnsupported: number
-    metadataSynced: number
-    metadataFailed: number
-    publishImported: boolean
-    syncMetadata: boolean
-  } | null
+    folderId: string | null;
+    videoFolderId: string | null;
+    scannedFolders: number;
+    scannedFiles: number;
+    supportedMediaFiles: number;
+    supportedAudioFiles: number;
+    supportedVideoFiles: number;
+    inserted: number;
+    skippedExisting: number;
+    skippedUnsupported: number;
+    metadataSynced: number;
+    metadataFailed: number;
+    publishImported: boolean;
+    syncMetadata: boolean;
+  } | null;
   importedMixes: Array<{
-    id: string
-    title: string
-    slug: string | null
-    mediaType: string | null
-    metadataStatus: string | null
-  }>
+    id: string;
+    title: string;
+    slug: string | null;
+    mediaType: string | null;
+    metadataStatus: string | null;
+  }>;
   metadataFailures: Array<{
-    mixId: string
-    title: string
-    error: string | null
-  }>
-}
+    mixId: string;
+    title: string;
+    error: string | null;
+  }>;
+};
 
 export type MetadataSyncActionState = {
-  status: 'idle' | 'success' | 'error'
-  message: string | null
+  status: "idle" | "success" | "error";
+  message: string | null;
   summary: {
-    requested: number
-    succeeded: number
-    failed: number
-  } | null
+    requested: number;
+    succeeded: number;
+    failed: number;
+  } | null;
   failures: Array<{
-    mixId: string
-    error: string | null
-  }>
-}
+    mixId: string;
+    error: string | null;
+  }>;
+};
 
 const normalizeLimit = (value: FormDataEntryValue | null) => {
-  const parsedValue = Number.parseInt(String(value ?? ''), 10)
+  const parsedValue = Number.parseInt(String(value ?? ""), 10);
 
   if (!Number.isFinite(parsedValue)) {
-    return 25
+    return 25;
   }
 
-  return Math.min(Math.max(parsedValue, 1), 100)
-}
+  return Math.min(Math.max(parsedValue, 1), 100);
+};
 
-const isChecked = (value: FormDataEntryValue | null) => value === 'on'
+const isChecked = (value: FormDataEntryValue | null) => value === "on";
 const normalizeFolderId = (value: FormDataEntryValue | null) =>
-  String(value ?? '').trim() || null
+  String(value ?? "").trim() || null;
 
 export async function runDriveFolderImportAction(
   _previousState: DriveImportActionState,
-  formData: FormData
+  formData: FormData,
 ): Promise<DriveImportActionState> {
   try {
-    await requireAdmin()
+    await requireAdmin();
 
     const result = await importNewMixesFromDriveFolder({
-      folderId: normalizeFolderId(formData.get('folderId')),
-      videoFolderId: normalizeFolderId(formData.get('videoFolderId')),
-      publishImported: isChecked(formData.get('publishImported')),
-      syncMetadata: isChecked(formData.get('syncMetadata')),
-    })
+      folderId: normalizeFolderId(formData.get("folderId")),
+      videoFolderId: normalizeFolderId(formData.get("videoFolderId")),
+      publishImported: isChecked(formData.get("publishImported")),
+      syncMetadata: isChecked(formData.get("syncMetadata")),
+    });
 
-    revalidatePath('/')
-    revalidatePath('/admin/metadata')
+    revalidatePath("/");
+    revalidatePath("/admin/metadata");
 
-    const insertedCount = result.insertedMixes.length
-    const metadataFailureCount = result.metadataFailed.length
+    const insertedCount = result.insertedMixes.length;
+    const metadataFailureCount = result.metadataFailed.length;
     const message = insertedCount
       ? `Imported ${insertedCount} new mix${
-          insertedCount === 1 ? '' : 'es'
+          insertedCount === 1 ? "" : "es"
         } from Google Drive${
           metadataFailureCount
             ? ` with ${metadataFailureCount} metadata sync failure${
-                metadataFailureCount === 1 ? '' : 's'
+                metadataFailureCount === 1 ? "" : "s"
               }.`
-            : '.'
+            : "."
         }`
-      : 'No new audio or video mixes were found in the configured Drive folders.'
+      : "No new audio or video mixes were found in the configured Drive folders.";
 
     return {
-      status: 'success',
+      status: "success",
       message,
       summary: {
         folderId: result.folderId,
@@ -125,62 +125,67 @@ export async function runDriveFolderImportAction(
         metadataStatus: mix.metadataStatus,
       })),
       metadataFailures: result.metadataFailed,
-    }
+    };
   } catch (error) {
     return {
-      status: 'error',
+      status: "error",
       message:
-        error instanceof Error ? error.message : 'Drive import failed unexpectedly.',
+        error instanceof Error
+          ? error.message
+          : "Drive import failed unexpectedly.",
       summary: null,
       importedMixes: [],
       metadataFailures: [],
-    }
+    };
   }
 }
 
 export async function runMetadataBatchSyncAction(
   _previousState: MetadataSyncActionState,
-  formData: FormData
+  formData: FormData,
 ): Promise<MetadataSyncActionState> {
   try {
-    await requireAdmin()
+    await requireAdmin();
 
-    const limit = normalizeLimit(formData.get('limit'))
-    const publishedOnly = isChecked(formData.get('publishedOnly'))
+    const limit = normalizeLimit(formData.get("limit"));
+    const publishedOnly = isChecked(formData.get("publishedOnly"));
     const results = await syncMixMetadataBatch({
       limit,
       publishedOnly,
-    })
+    });
 
-    revalidatePath('/')
-    revalidatePath('/admin/metadata')
+    revalidatePath("/");
+    revalidatePath("/admin/metadata");
 
     const failures = results
-      .filter((result) => result.status === 'failed')
+      .filter((result) => result.status === "failed")
       .map((result) => ({
         mixId: result.mixId,
         error: result.error,
-      }))
+      }));
 
     return {
-      status: 'success',
+      status: "success",
       message: `Metadata sync finished for ${results.length} mix${
-        results.length === 1 ? '' : 'es'
+        results.length === 1 ? "" : "es"
       }.`,
       summary: {
         requested: results.length,
-        succeeded: results.filter((result) => result.status === 'succeeded').length,
+        succeeded: results.filter((result) => result.status === "succeeded")
+          .length,
         failed: failures.length,
       },
       failures,
-    }
+    };
   } catch (error) {
     return {
-      status: 'error',
+      status: "error",
       message:
-        error instanceof Error ? error.message : 'Metadata sync failed unexpectedly.',
+        error instanceof Error
+          ? error.message
+          : "Metadata sync failed unexpectedly.",
       summary: null,
       failures: [],
-    }
+    };
   }
 }

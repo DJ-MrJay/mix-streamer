@@ -4,7 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/types/supabase";
 
-export const getSupabaseServer = async (): Promise<SupabaseClient<Database>> => {
+export const getSupabaseServer = async (): Promise<
+  SupabaseClient<Database>
+> => {
   const cookieStore = await cookies();
 
   return createServerClient<Database>(

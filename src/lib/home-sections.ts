@@ -142,7 +142,8 @@ const isKenyaClubBangerMix = (mix: MixRecord) =>
   MIXUP_TITLE_PATTERN.test(mix.title) ||
   TIMELESS_PARTY_ANTHEMS_TITLE_PATTERN.test(mix.title);
 
-const hasTributeTitle = (mix: MixRecord) => TRIBUTE_TITLE_PATTERN.test(mix.title);
+const hasTributeTitle = (mix: MixRecord) =>
+  TRIBUTE_TITLE_PATTERN.test(mix.title);
 
 const isNamedTributeArtistMix = (mix: MixRecord) => {
   const { artist, title } = getDisplayTrackInfo(mix);

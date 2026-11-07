@@ -5,9 +5,9 @@
   <img src="public/djmrjay-logo.svg" alt="DJ Mr. Jay Mixtapes logo" width="140" height="auto" />
   <br/>
 
-  # Mix Streamer
+# Mix Streamer
 
-  A mobile-first DJ mix streaming platform.
+A mobile-first DJ mix streaming platform.
 
 </div>
 
@@ -117,25 +117,25 @@ cd mix-streamer
 
 Create a `.env.local` file in the project root (never commit it). Required variables:
 
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key (client) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server/admin only) |
-| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Google service account email |
-| `GOOGLE_PRIVATE_KEY` | Google service account private key |
-| `MIX_METADATA_SYNC_TOKEN` | Secret token for admin metadata API routes |
+| Variable                        | Purpose                                       |
+| ------------------------------- | --------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Supabase project URL                          |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key (client)               |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Supabase service role key (server/admin only) |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL`  | Google service account email                  |
+| `GOOGLE_PRIVATE_KEY`            | Google service account private key            |
+| `MIX_METADATA_SYNC_TOKEN`       | Secret token for admin metadata API routes    |
 
 Optional variables:
 
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Canonical site URL for metadata and sharing |
-| `GOOGLE_DRIVE_FOLDER_ID` | Default Drive folder for audio imports |
-| `GOOGLE_DRIVE_AUDIO_FOLDER_ID` | Audio-only Drive folder (overrides default when set) |
-| `GOOGLE_DRIVE_VIDEO_FOLDER_ID` | Video mix Drive folder |
-| `GOOGLE_DRIVE_MEDIA_FOLDER_ID` | Combined media folder fallback |
-| `SUPABASE_MIX_ART_BUCKET` | Storage bucket for extracted cover art (default: `mix-covers`) |
+| Variable                       | Purpose                                                        |
+| ------------------------------ | -------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`         | Canonical site URL for metadata and sharing                    |
+| `GOOGLE_DRIVE_FOLDER_ID`       | Default Drive folder for audio imports                         |
+| `GOOGLE_DRIVE_AUDIO_FOLDER_ID` | Audio-only Drive folder (overrides default when set)           |
+| `GOOGLE_DRIVE_VIDEO_FOLDER_ID` | Video mix Drive folder                                         |
+| `GOOGLE_DRIVE_MEDIA_FOLDER_ID` | Combined media folder fallback                                 |
+| `SUPABASE_MIX_ART_BUCKET`      | Storage bucket for extracted cover art (default: `mix-covers`) |
 
 Apply database migrations from `supabase/migrations/` to your Supabase project before importing mixes.
 
@@ -291,14 +291,14 @@ For `GOOGLE_PRIVATE_KEY`, use escaped newlines:
 
 In **Application Manager** or **Setup Node.js App**:
 
-| Setting | Value |
-| --- | --- |
-| Node version | `20` or `22` |
-| Application mode | Production |
-| Application root/path | `mix-streamer` (or your folder name) |
-| Application URL | `/` for the full domain, or your subdomain path |
-| Startup file | `app.js` |
-| Domain | Your main domain or subdomain |
+| Setting               | Value                                           |
+| --------------------- | ----------------------------------------------- |
+| Node version          | `20` or `22`                                    |
+| Application mode      | Production                                      |
+| Application root/path | `mix-streamer` (or your folder name)            |
+| Application URL       | `/` for the full domain, or your subdomain path |
+| Startup file          | `app.js`                                        |
+| Domain                | Your main domain or subdomain                   |
 
 Deploy, then restart the app.
 

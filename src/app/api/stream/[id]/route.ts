@@ -315,12 +315,14 @@ export async function GET(
       code?: number;
       response?: { status?: number };
     };
-    const status = upstreamError.code === 403 || upstreamError.response?.status === 403
-      ? 502
-      : 500;
-    const message = status === 502
-      ? "The video is temporarily unavailable because its storage provider rejected the download."
-      : "Internal server error";
+    const status =
+      upstreamError.code === 403 || upstreamError.response?.status === 403
+        ? 502
+        : 500;
+    const message =
+      status === 502
+        ? "The video is temporarily unavailable because its storage provider rejected the download."
+        : "Internal server error";
 
     return new Response(message, { status });
   }

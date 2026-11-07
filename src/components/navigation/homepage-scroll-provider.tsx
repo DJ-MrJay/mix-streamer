@@ -72,10 +72,7 @@ export default function HomepageScrollProvider({
     };
 
     const startTopRevealTimer = () => {
-      if (
-        topRevealTimerRef.current !== null ||
-        topRevealActiveRef.current
-      ) {
+      if (topRevealTimerRef.current !== null || topRevealActiveRef.current) {
         return;
       }
 
@@ -131,10 +128,7 @@ export default function HomepageScrollProvider({
     };
 
     const initialFrame = window.requestAnimationFrame(() => {
-      if (
-        !homepageScrolledRef.current &&
-        !topRevealActiveRef.current
-      ) {
+      if (!homepageScrolledRef.current && !topRevealActiveRef.current) {
         setIsHomepageScrolled(false);
         setShouldSlideIn(true);
         setShouldRevealAtTop(false);

@@ -1,27 +1,27 @@
-'use client'
+"use client";
 
-import { useFormStatus } from 'react-dom'
+import { useFormStatus } from "react-dom";
 
-import { Button } from '@/components/ui/button'
+import { Button } from "@/components/ui/button";
 
 export default function SubmitButton({
   idleText,
   pendingText,
   className,
 }: {
-  idleText: string
-  pendingText: string
-  className?: string
+  idleText: string;
+  pendingText: string;
+  className?: string;
 }) {
-  const { pending } = useFormStatus()
+  const { pending } = useFormStatus();
 
   return (
     <Button
       type="submit"
       disabled={pending}
-      className={className ?? 'w-full sm:w-auto'}
+      className={className ?? "w-full sm:w-auto"}
     >
       {pending ? pendingText : idleText}
     </Button>
-  )
+  );
 }

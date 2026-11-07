@@ -45,43 +45,41 @@ export default function MixVersionToggle({
       aria-label="Available mix versions"
       className="inline-flex items-center gap-0.5 rounded-full bg-card/85 p-0.5"
     >
-      {versionOptions.map(
-        ({ mediaType, label, icon: Icon }) => {
-          const isActive = activeMediaType === mediaType;
-          const sharedClassName =
-            "inline-flex size-8 items-center justify-center rounded-full transition-colors";
+      {versionOptions.map(({ mediaType, label, icon: Icon }) => {
+        const isActive = activeMediaType === mediaType;
+        const sharedClassName =
+          "inline-flex size-8 items-center justify-center rounded-full transition-colors";
 
-          if (isActive) {
-            return (
-              <span
-                key={mediaType}
-                aria-current="page"
-                aria-label={label}
-                className={cn(
-                  sharedClassName,
-                  "pointer-events-none bg-background text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
-                )}
-              >
-                <Icon className="size-[18px]" />
-              </span>
-            );
-          }
-
+        if (isActive) {
           return (
-            <Link
+            <span
               key={mediaType}
-              href={hrefByMediaType[mediaType]}
+              aria-current="page"
               aria-label={label}
               className={cn(
                 sharedClassName,
-                "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                "pointer-events-none bg-background text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
               )}
             >
               <Icon className="size-[18px]" />
-            </Link>
+            </span>
           );
-        },
-      )}
+        }
+
+        return (
+          <Link
+            key={mediaType}
+            href={hrefByMediaType[mediaType]}
+            aria-label={label}
+            className={cn(
+              sharedClassName,
+              "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+            )}
+          >
+            <Icon className="size-[18px]" />
+          </Link>
+        );
+      })}
     </div>
   );
 }
