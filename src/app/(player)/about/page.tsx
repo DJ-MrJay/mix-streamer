@@ -36,21 +36,21 @@ export default function AboutPage() {
             If a mix moves you, spread the vibe with the share buttons. Tips are
             always appreciated via{" "}
             <a
-              href="mailto:djmrjay@gmail.com"
+              href="https://www.paypal.com/myaccount/transfer/homepage"
               className="font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               PayPal
             </a>{" "}
-            or request an M-Pesa number on{" "}
+            (djmrjay@gmail.com) or M-Pesa (
             <a
               href="https://wa.me/djmrjay"
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              WhatsApp
-            </a>
-            .
+              Request
+            </a>{" "}
+            number).
           </p>
           <p>
             Need a special set? Just holla and we can make it happen. Enjoy!

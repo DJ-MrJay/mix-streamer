@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 
-import { VideoPlayer as CustomVideoPlayer } from "./video-player/VideoPlayer";
+import { usePersistentVideoPlayer } from "./video-player/persistent-video-player";
 
 const getStorageKey = (mixId: string) => `mix-streamer-video-resume:${mixId}`;
 const fallbackResumeTimes = new Map<string, number>();
@@ -43,6 +43,7 @@ export default function VideoPlayer({
   className?: string;
 }) {
   const router = useRouter();
+  const { registerVideo, setAnchor } = usePersistentVideoPlayer();
   const resumeTime = useSyncExternalStore(
     subscribe,
     () => readResumeTime(mixId),
@@ -79,18 +80,34 @@ export default function VideoPlayer({
     router.replace(`${nextHref}?autoplay=1`, { scroll: false });
   }, [nextMixes, router]);
 
+  useEffect(() => {
+    registerVideo({
+      mixId,
+      poster,
+      title,
+      autoPlay,
+      onEnded: playNextMix,
+      resumeTime,
+      onResumeTimeChange: persist,
+      onClearResumeTime: clearResume,
+    });
+  }, [
+    autoPlay,
+    clearResume,
+    mixId,
+    persist,
+    playNextMix,
+    poster,
+    registerVideo,
+    resumeTime,
+    title,
+  ]);
+
   return (
-    <CustomVideoPlayer
-      key={mixId}
-      src={`/api/stream/${mixId}`}
-      poster={poster}
-      title={title}
-      className={className}
-      autoPlay={autoPlay}
-      onEnded={playNextMix}
-      resumeTime={resumeTime}
-      onResumeTimeChange={persist}
-      onClearResumeTime={clearResume}
+    <div
+      ref={setAnchor}
+      aria-hidden="true"
+      className={`aspect-video w-full ${className ?? ""}`}
     />
   );
 }

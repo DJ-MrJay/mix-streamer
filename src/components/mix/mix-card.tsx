@@ -157,6 +157,7 @@ export default function MixCard({
     return (
       <div
         onClick={handleCardClick}
+        data-navigation-href={detailHref ?? undefined}
         className={`group mix-list-hover-halo relative flex w-full cursor-pointer items-center gap-4 rounded-sm transition-all duration-300 ${
           isCurrentTrack ? "mix-halo-current" : ""
         }`}
@@ -252,6 +253,7 @@ export default function MixCard({
   return (
     <div
       onClick={handleCardClick}
+      data-navigation-href={detailHref ?? undefined}
       className={`group relative flex h-full cursor-pointer flex-col rounded-sm transition-all duration-300 ${
         !disableHoverRing || isCurrentTrack ? "mix-card-hover-halo" : ""
       } ${isCurrentTrack ? "mix-halo-current" : ""}`}
