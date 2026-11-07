@@ -248,11 +248,11 @@ export default async function MixDetailPage({
             )}
 
             <div className="flex-1">
-              <p className="mb-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
+              {/* <p className="mb-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
                 DJ Mr Jay Mixes
-              </p>
+              </p> */}
 
-              <h1 className="mb-2 text-3xl font-bold tracking-tight text-foreground md:text-5xl">
+              <h1 className="mb-2 text-3xl font-bold tracking-tight text-foreground md:text-4xl">
                 {trackInfo.title}
               </h1>
 

@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type RefObject,
@@ -299,6 +300,7 @@ export default function TopBar({
         headerAnimationRef.current = null;
         const target = headerAnimationTargetRef.current;
         headerAnimationTargetRef.current = null;
+        animation.commitStyles();
         animation.cancel();
         if (target !== null) {
           setIsHeaderPresentedTransparent(target);
@@ -317,6 +319,13 @@ export default function TopBar({
   const headerSurfaceIsTransparent = isHeroPage
     ? (isHeaderPresentedTransparent ?? isHeroTransparent)
     : false;
+
+  useLayoutEffect(() => {
+    if (headerSurfaceIsTransparent) {
+      headerRef.current?.style.removeProperty("transform");
+    }
+  }, [headerSurfaceIsTransparent]);
+
   const headerPositionClass = isHeroPage
     ? headerSurfaceIsTransparent
       ? "absolute inset-x-0 top-0"
