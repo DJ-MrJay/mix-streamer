@@ -138,10 +138,12 @@ export function PersistentVideoPlayerProvider({
   const pipReturnHrefRef = useRef<string | null>(null);
   const pendingReturnHrefRef = useRef<string | null>(null);
   const closePictureInPicture = useCallback(() => {
-    const pipVideo = document.pictureInPictureElement;
+    const pipVideo = document.pictureInPictureElement as HTMLVideoElement | null;
     if (!pipVideo) return;
 
-    pipVideo.pause();
+    if (typeof pipVideo.pause === "function") {
+      pipVideo.pause();
+    }
     void document.exitPictureInPicture().catch((error: unknown) => {
       console.error("Unable to close picture-in-picture:", error);
     });

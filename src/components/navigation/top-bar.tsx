@@ -67,6 +67,8 @@ export default function TopBar({
 
   useEffect(() => {
     if (!isAboutPage) {
+      // Reset only when the route changes away from the about page.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsAboutScrolled(false);
       return;
     }
@@ -241,6 +243,8 @@ export default function TopBar({
       headerAnimationRef.current?.cancel();
       headerAnimationRef.current = null;
       headerAnimationTargetRef.current = null;
+      // The header transparency state is derived from route/scroll state.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsHeaderPresentedTransparent(null);
       return;
     }

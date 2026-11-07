@@ -100,7 +100,7 @@ export default function PrivacyPage() {
           <p>
             The public site is intended for mature audiences only and is not to
             be shared with minors. Music featured on the site includes explicit
-            versions; clean and radio versions are not the DJ's first choice.
+            versions; clean and radio versions are not the DJ’s first choice.
             The site does not ask listeners to submit personal or sensitive
             information. Please do not send sensitive information through a
             contact channel unless necessary to your request.

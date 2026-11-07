@@ -31,7 +31,6 @@ export default function PlayerLayoutShell({
 
   useEffect(() => {
     if (!isAboutPage) {
-      setIsAboutFooterVisible(false);
       return;
     }
 
@@ -41,6 +40,10 @@ export default function PlayerLayoutShell({
     }
 
     const observer = new IntersectionObserver(([entry]) => {
+      if (!entry) {
+        return;
+      }
+
       setIsAboutFooterVisible(entry.isIntersecting);
     });
 

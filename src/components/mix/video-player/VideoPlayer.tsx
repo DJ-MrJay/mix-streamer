@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ArrowCounterClockwiseIcon,
-  PauseIcon,
   PlayIcon,
 } from "@phosphor-icons/react";
 
@@ -14,11 +13,7 @@ import { useCast } from "@/hooks/use-cast";
 import { usePlayer } from "@/hooks/use-player";
 import {
   AUDIO_PLAYBACK_STARTED_EVENT,
-  VIDEO_PIP_BEFORE_NAVIGATION_EVENT,
-  VIDEO_PIP_REQUEST_FAILED_EVENT,
-  VIDEO_PIP_STATE_CHANGED_EVENT,
   VIDEO_PLAYBACK_STARTED_EVENT,
-  type VideoPictureInPictureChangedDetail,
   type VideoPlaybackStartedDetail,
 } from "@/lib/playback-coordination";
 import { cn } from "@/lib/utils";
@@ -83,13 +78,9 @@ export function VideoPlayer({
   const sourceId = useId();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const playOnLoadRef = useRef(false);
   const lastPersistedAtRef = useRef(0);
   const controlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isActive, setIsActive] = useState(autoPlay);
-  const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(
-    null,
-  );
   const [state, setState] = useState(initialState);
   const [playbackError, setPlaybackError] = useState<Error | null>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
@@ -100,13 +91,26 @@ export function VideoPlayer({
     title,
     mediaKey: src,
     mediaRef: videoRef,
-    mediaElement: videoElement,
   });
 
   const attachVideo = useCallback((video: HTMLVideoElement | null) => {
     videoRef.current = video;
-    setVideoElement(video);
   }, []);
+
+  const play = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    try {
+      if (video.paused) await video.play();
+      else video.pause();
+    } catch (error) {
+      const playbackError =
+        error instanceof Error ? error : new Error("Playback was blocked.");
+      setPlaybackError(playbackError);
+      onError?.(playbackError);
+    }
+  }, [onError]);
 
   const persistProgress = useCallback(
     (video: HTMLVideoElement, force = false) => {
@@ -141,26 +145,12 @@ export function VideoPlayer({
     }));
   }, []);
 
-  const play = useCallback(async () => {
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    try {
-      if (video.paused) await video.play();
-      else video.pause();
-    } catch (error) {
-      const playbackError =
-        error instanceof Error ? error : new Error("Playback was blocked.");
-      setPlaybackError(playbackError);
-      onError?.(playbackError);
-    }
-  }, [onError]);
-
-  useEffect(() => {
-    if (!videoElement) return;
-
     const handlePlay = () => {
-      syncState(videoElement);
+      syncState(video);
       const player = usePlayer.getState();
       player.pause();
       player.hidePlayerBar();
@@ -174,19 +164,19 @@ export function VideoPlayer({
       onPlay?.();
     };
     const handlePause = () => {
-      syncState(videoElement);
-      persistProgress(videoElement, true);
+      syncState(video);
+      persistProgress(video, true);
       onPause?.();
     };
     const handleEnded = () => {
-      syncState(videoElement);
-      persistProgress(videoElement, true);
+      syncState(video);
+      persistProgress(video, true);
       onEnded?.();
     };
     const handleTimeUpdate = () => {
-      syncState(videoElement);
-      onTimeUpdate?.(videoElement.currentTime);
-      persistProgress(videoElement);
+      syncState(video);
+      onTimeUpdate?.(video.currentTime);
+      persistProgress(video);
     };
     const handleWaiting = () =>
       setState((current) => ({ ...current, isBuffering: true }));
@@ -197,83 +187,49 @@ export function VideoPlayer({
         isPlaying: true,
       }));
     const handleError = () => {
-      const error = new Error(
-        videoElement.error?.message || "Unable to load this video.",
-      );
+      const error = new Error(video.error?.message || "Unable to load this video.");
       setPlaybackError(error);
       setState((current) => ({ ...current, isBuffering: false }));
       onError?.(error);
     };
     const handleLoadedMetadata = () => {
-      applyResumePosition(videoElement, resumeTime);
-      syncState(videoElement);
+      applyResumePosition(video, resumeTime);
+      syncState(video);
       setPlaybackError(null);
-      if (autoPlay || playOnLoadRef.current) {
-        playOnLoadRef.current = false;
-        void play();
-      }
+      if (autoPlay) void play();
     };
-    const handlePictureInPictureChange = (isPiP: boolean) => {
-      syncState(videoElement);
-      window.dispatchEvent(
-        new CustomEvent<VideoPictureInPictureChangedDetail>(
-          VIDEO_PIP_STATE_CHANGED_EVENT,
-          { detail: { sourceId, isPiP } },
-        ),
-      );
-    };
-    const handleEnterPictureInPicture = () =>
-      handlePictureInPictureChange(true);
-    const handleLeavePictureInPicture = () =>
-      handlePictureInPictureChange(false);
-    const sync = () => syncState(videoElement);
+    const sync = () => syncState(video);
 
-    videoElement.preload = "none";
-    videoElement.playsInline = true;
-    videoElement.loop = loop;
-    videoElement.addEventListener("play", handlePlay);
-    videoElement.addEventListener("pause", handlePause);
-    videoElement.addEventListener("ended", handleEnded);
-    videoElement.addEventListener("timeupdate", handleTimeUpdate);
-    videoElement.addEventListener("progress", sync);
-    videoElement.addEventListener("durationchange", sync);
-    videoElement.addEventListener("volumechange", sync);
-    videoElement.addEventListener("waiting", handleWaiting);
-    videoElement.addEventListener("playing", handlePlaying);
-    videoElement.addEventListener("loadedmetadata", handleLoadedMetadata);
-    videoElement.addEventListener(
-      "enterpictureinpicture",
-      handleEnterPictureInPicture,
-    );
-    videoElement.addEventListener(
-      "leavepictureinpicture",
-      handleLeavePictureInPicture,
-    );
-    videoElement.addEventListener("error", handleError);
-    if (videoElement.readyState >= HTMLMediaElement.HAVE_METADATA) {
+    video.preload = "none";
+    video.playsInline = true;
+    video.loop = loop;
+    video.addEventListener("play", handlePlay);
+    video.addEventListener("pause", handlePause);
+    video.addEventListener("ended", handleEnded);
+    video.addEventListener("timeupdate", handleTimeUpdate);
+    video.addEventListener("progress", sync);
+    video.addEventListener("durationchange", sync);
+    video.addEventListener("volumechange", sync);
+    video.addEventListener("waiting", handleWaiting);
+    video.addEventListener("playing", handlePlaying);
+    video.addEventListener("loadedmetadata", handleLoadedMetadata);
+    video.addEventListener("error", handleError);
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
       handleLoadedMetadata();
     }
 
     return () => {
-      videoElement.removeEventListener("play", handlePlay);
-      videoElement.removeEventListener("pause", handlePause);
-      videoElement.removeEventListener("ended", handleEnded);
-      videoElement.removeEventListener("timeupdate", handleTimeUpdate);
-      videoElement.removeEventListener("progress", sync);
-      videoElement.removeEventListener("durationchange", sync);
-      videoElement.removeEventListener("volumechange", sync);
-      videoElement.removeEventListener("waiting", handleWaiting);
-      videoElement.removeEventListener("playing", handlePlaying);
-      videoElement.removeEventListener("loadedmetadata", handleLoadedMetadata);
-      videoElement.removeEventListener(
-        "enterpictureinpicture",
-        handleEnterPictureInPicture,
-      );
-      videoElement.removeEventListener(
-        "leavepictureinpicture",
-        handleLeavePictureInPicture,
-      );
-      videoElement.removeEventListener("error", handleError);
+      video.removeEventListener("play", handlePlay);
+      video.removeEventListener("pause", handlePause);
+      video.removeEventListener("ended", handleEnded);
+      video.removeEventListener("timeupdate", handleTimeUpdate);
+      video.removeEventListener("progress", sync);
+      video.removeEventListener("durationchange", sync);
+      video.removeEventListener("volumechange", sync);
+      video.removeEventListener("waiting", handleWaiting);
+      video.removeEventListener("playing", handlePlaying);
+      video.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      video.removeEventListener("error", handleError);
     };
   }, [
     loop,
@@ -285,69 +241,37 @@ export function VideoPlayer({
     onResumeTimeChange,
     onClearResumeTime,
     onTimeUpdate,
-    play,
     persistProgress,
+    play,
     resumeTime,
     sourceId,
     syncState,
-    videoElement,
   ]);
 
   useEffect(() => {
-    if (!videoElement || !playOnLoadRef.current) return;
-    playOnLoadRef.current = false;
-    void play();
-  }, [play, videoElement]);
-
-  useEffect(() => {
-    if (!videoElement) return;
-    const pause = () => videoElement.pause();
-    const enterPictureInPicture = () => {
-      if (
-        videoElement.paused ||
-        videoElement.ended ||
-        !document.pictureInPictureEnabled ||
-        document.pictureInPictureElement === videoElement
-      ) {
-        return;
-      }
-
-      void videoElement.requestPictureInPicture().catch((error: unknown) => {
-        console.error(
-          "Unable to keep video playing in picture-in-picture:",
-          error,
-        );
-        window.dispatchEvent(new Event(VIDEO_PIP_REQUEST_FAILED_EVENT));
-      });
-    };
+    const video = videoRef.current;
+    if (!video) return;
+    const pause = () => video.pause();
     const pauseOtherVideo = (event: Event) => {
       const detail = (event as CustomEvent<VideoPlaybackStartedDetail>).detail;
       if (detail?.sourceId !== sourceId) pause();
     };
-    const persist = () => persistProgress(videoElement, true);
+    const persist = () => persistProgress(video, true);
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") persist();
     };
 
     window.addEventListener(AUDIO_PLAYBACK_STARTED_EVENT, pause);
     window.addEventListener(VIDEO_PLAYBACK_STARTED_EVENT, pauseOtherVideo);
-    window.addEventListener(
-      VIDEO_PIP_BEFORE_NAVIGATION_EVENT,
-      enterPictureInPicture,
-    );
     window.addEventListener("pagehide", persist);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       window.removeEventListener(AUDIO_PLAYBACK_STARTED_EVENT, pause);
       window.removeEventListener(VIDEO_PLAYBACK_STARTED_EVENT, pauseOtherVideo);
-      window.removeEventListener(
-        VIDEO_PIP_BEFORE_NAVIGATION_EVENT,
-        enterPictureInPicture,
-      );
       window.removeEventListener("pagehide", persist);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [persistProgress, sourceId, videoElement]);
+  }, [persistProgress, sourceId, syncState]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 640px)");
@@ -384,6 +308,8 @@ export function VideoPlayer({
   useEffect(() => {
     if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
     if (!state.isPlaying) {
+      // The control visibility is already driven by the current playback state.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setControlsVisible(true);
       return;
     }
@@ -449,8 +375,13 @@ export function VideoPlayer({
         await document.exitFullscreen();
       } else {
         await container.requestFullscreen({ navigationUI: "hide" });
-        if (window.matchMedia("(max-width: 640px)").matches) {
-          await screen.orientation.lock("landscape").catch(() => undefined);
+            if (window.matchMedia("(max-width: 640px)").matches) {
+          const orientation = screen.orientation as ScreenOrientation & {
+            lock?: (orientation: string) => Promise<unknown> | unknown;
+          };
+          await Promise.resolve(orientation.lock?.("landscape")).catch(
+            () => undefined,
+          );
         }
       }
     } catch (error) {
@@ -467,11 +398,10 @@ export function VideoPlayer({
       } else {
         await video.requestPictureInPicture();
       }
-      syncState(video);
     } catch (error) {
       console.error("Unable to change picture-in-picture state:", error);
     }
-  }, [syncState]);
+  }, []);
 
   const retry = useCallback(() => {
     onRetry?.();
@@ -483,7 +413,7 @@ export function VideoPlayer({
     <div
       ref={containerRef}
       className={cn(
-        "group relative aspect-video w-full overflow-hidden rounded-lg bg-black font-sans text-white",
+        "group relative aspect-video w-full overflow-hidden rounded-lg bg-black font-sans text-white shadow-2xl",
         className,
       )}
       onDoubleClick={() => void toggleFullscreen()}
@@ -514,10 +444,7 @@ export function VideoPlayer({
       {!isActive ? (
         <button
           type="button"
-          onClick={() => {
-            playOnLoadRef.current = true;
-            setIsActive(true);
-          }}
+          onClick={() => setIsActive(true)}
           className="absolute inset-0 z-10 flex items-center justify-center bg-gradient-to-br from-black/25 to-black/65"
           aria-label="Load video player"
         >
