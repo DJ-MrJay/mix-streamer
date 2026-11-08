@@ -11,6 +11,7 @@ import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixHref } from "@/lib/mix-routes";
 import type { MixRecord } from "@/types/mix";
 import {
+  AirplayIcon,
   ScreencastIcon,
   SpeedometerIcon,
   MusicNotesSimpleIcon,
@@ -130,10 +131,24 @@ export default function PlayerBar({
     audio,
   } = usePlayer();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCastHostRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     audioRef.current = audio;
   }, [audio]);
-  const { isCasting, isCastAvailable, toggleCast } = useCast({
+  useEffect(() => {
+    const host = audioCastHostRef.current;
+    if (!host || !audio) return;
+
+    // Safari only offers the AirPlay route picker for media that is part of
+    // the document, so host the shared audio element invisibly.
+    host.appendChild(audio);
+    return () => {
+      if (audio.parentElement === host) {
+        host.removeChild(audio);
+      }
+    };
+  }, [audio]);
+  const { castKind, isCasting, isCastAvailable, toggleCast } = useCast({
     title: currentTrack?.title ?? "DJ Mr. Jay Mix",
     poster: currentTrack?.cover_image_url,
     mediaKey: currentTrack?.id,
@@ -417,6 +432,18 @@ export default function PlayerBar({
 
   return (
     <>
+      <div
+        ref={audioCastHostRef}
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          width: 1,
+          height: 1,
+          overflow: "hidden",
+          opacity: 0,
+          pointerEvents: "none",
+        }}
+      />
       {/* Main player bar */}
       <div
         data-player-bar
@@ -769,12 +796,24 @@ export default function PlayerBar({
                   onClick={() => void toggleCast()}
                   className={`relative flex size-5 items-center justify-center rounded-sm bg-transparent p-0 text-muted-foreground transition hover:bg-transparent hover:text-foreground before:absolute before:-inset-2.5 before:content-[''] sm:size-6 sm:before:hidden ${
                     isCasting
-                      ? "text-destructive hover:text-destructive/80"
+                      ? "text-my-light-blue hover:text-my-light-blue/80"
                       : ""
                   }`}
-                  aria-label={isCasting ? "Stop casting audio" : "Cast audio"}
+                  aria-label={
+                    isCasting
+                      ? castKind === "airplay"
+                        ? "Change AirPlay device"
+                        : "Stop casting audio"
+                      : castKind === "airplay"
+                        ? "AirPlay audio"
+                        : "Cast audio"
+                  }
                 >
-                  <ScreencastIcon size={24} />
+                  {castKind === "airplay" ? (
+                    <AirplayIcon size={24} />
+                  ) : (
+                    <ScreencastIcon size={24} />
+                  )}
                 </button>
               ) : null}
             </div>

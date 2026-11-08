@@ -102,9 +102,9 @@ export function VideoPlayer({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastPersistedAtRef = useRef(0);
   const controlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const navigationPendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
+  const navigationPendingTimerRef = useRef<ReturnType<
+    typeof setTimeout
+  > | null>(null);
   const hasAppliedResumeRef = useRef(false);
   const autoPlayAttemptedRef = useRef(false);
   const isPlaySessionActiveRef = useRef(false);
@@ -121,7 +121,7 @@ export function VideoPlayer({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const { isCastAvailable, isCasting, toggleCast } = useCast({
+  const { castKind, isCastAvailable, isCasting, toggleCast } = useCast({
     poster,
     title,
     mediaKey: src,
@@ -316,7 +316,9 @@ export function VideoPlayer({
         isPlaying: true,
       }));
     const handleError = () => {
-      const error = new Error(video.error?.message || "Unable to load this video.");
+      const error = new Error(
+        video.error?.message || "Unable to load this video.",
+      );
       setPlaybackError(error);
       setState((current) => ({ ...current, isBuffering: false }));
       onError?.(error);
@@ -393,8 +395,14 @@ export function VideoPlayer({
     video.addEventListener("playing", handlePlaying);
     video.addEventListener("loadedmetadata", handleLoadedMetadata);
     video.addEventListener("error", handleError);
-    video.addEventListener("enterpictureinpicture", handlePresentationModeChange);
-    video.addEventListener("leavepictureinpicture", handlePresentationModeChange);
+    video.addEventListener(
+      "enterpictureinpicture",
+      handlePresentationModeChange,
+    );
+    video.addEventListener(
+      "leavepictureinpicture",
+      handlePresentationModeChange,
+    );
     video.addEventListener(
       "webkitpresentationmodechanged",
       handlePresentationModeChange,
@@ -705,7 +713,7 @@ export function VideoPlayer({
             className="h-full w-full object-contain"
             style={{ height: "100%", width: "100%" }}
           />
-          {state.isBuffering && (
+          {state.isBuffering && !isCasting && (
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
               <LoadingSpinner
                 label="Buffering video"
@@ -719,6 +727,7 @@ export function VideoPlayer({
             isFullscreen={isFullscreen}
             isCasting={isCasting}
             isCastAvailable={isCastAvailable}
+            castKind={castKind}
             isPiPEnabled={isPiPEnabled}
             onPlay={togglePlayback}
             onSeek={seekTo}

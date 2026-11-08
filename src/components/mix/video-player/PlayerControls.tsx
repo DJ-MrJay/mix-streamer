@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
+  AirplayIcon,
   CornersInIcon,
   CornersOutIcon,
   CheckIcon,
@@ -13,6 +14,9 @@ import {
   SpeakerSimpleSlashIcon,
   SpeedometerIcon,
 } from "@phosphor-icons/react";
+
+import type { CastKind } from "@/hooks/use-cast";
+import { cn } from "@/lib/utils";
 
 import type { VideoPlayerState } from "./types";
 
@@ -36,6 +40,7 @@ export function PlayerControls({
   isFullscreen,
   isCasting,
   isCastAvailable,
+  castKind,
   isPiPEnabled,
   onPlay,
   onSeek,
@@ -51,6 +56,7 @@ export function PlayerControls({
   isFullscreen: boolean;
   isCasting: boolean;
   isCastAvailable: boolean;
+  castKind: CastKind | null;
   isPiPEnabled: boolean;
   onPlay: () => void;
   onSeek: (time: number) => void;
@@ -110,8 +116,41 @@ export function PlayerControls({
   const remaining = state.duration
     ? Math.max(0, state.duration - state.currentTime)
     : 0;
+  const castOverlayVisible = controlsVisible || isCasting;
 
-  return (
+  const renderCastControl = (placement: "inline" | "overlay") => (
+    <button
+      type="button"
+      onClick={onCast}
+      className={cn(
+        "rounded p-2 hover:bg-white/15",
+        placement === "inline" ? "hidden sm:flex" : "flex",
+        placement === "overlay" && "absolute right-3 top-3 z-20 sm:hidden",
+        placement === "overlay" &&
+          (castOverlayVisible
+            ? "opacity-100"
+            : "pointer-events-none opacity-0"),
+        isCasting ? "text-my-light-blue" : "text-white",
+      )}
+      aria-label={
+        isCasting
+          ? castKind === "airplay"
+            ? "Change AirPlay device"
+            : "Stop casting"
+          : castKind === "airplay"
+            ? "AirPlay video"
+            : "Cast video"
+      }
+    >
+      {castKind === "airplay" ? (
+        <AirplayIcon size={19} />
+      ) : (
+        <ScreencastIcon size={19} />
+      )}
+    </button>
+  );
+
+  const bottomBar = (
     <div
       className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pb-3 pt-14 text-white transition-opacity duration-200 sm:px-4 ${
         controlsVisible ? "opacity-100" : "pointer-events-none opacity-0"
@@ -256,7 +295,7 @@ export function PlayerControls({
             </div>
           )}
         </div>
-        {isPiPEnabled && (
+        {isPiPEnabled && !isCasting && (
           <button
             type="button"
             onClick={onPiP}
@@ -268,18 +307,7 @@ export function PlayerControls({
             <PictureInPictureIcon size={19} />
           </button>
         )}
-        {isCastAvailable && (
-          <button
-            type="button"
-            onClick={onCast}
-            className={`rounded p-2 hover:bg-white/15 ${
-              isCasting ? "text-red-400" : ""
-            }`}
-            aria-label={isCasting ? "Stop casting" : "Cast video"}
-          >
-            <ScreencastIcon size={19} />
-          </button>
-        )}
+        {(isCastAvailable || isCasting) && renderCastControl("inline")}
         <button
           type="button"
           onClick={onFullscreen}
@@ -294,5 +322,12 @@ export function PlayerControls({
         </button>
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {bottomBar}
+      {(isCastAvailable || isCasting) && renderCastControl("overlay")}
+    </>
   );
 }
