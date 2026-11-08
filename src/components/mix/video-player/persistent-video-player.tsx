@@ -22,6 +22,7 @@ import {
 } from "@/lib/playback-coordination";
 
 import { VideoPlayer as CustomVideoPlayer } from "./VideoPlayer";
+import { exitPiP, isPiPSupported, isVideoInPiP } from "./pip";
 
 import type { VideoPlayerProps } from "./types";
 
@@ -141,13 +142,14 @@ export function PersistentVideoPlayerProvider({
   const pipReturnHrefRef = useRef<string | null>(null);
   const pendingReturnHrefRef = useRef<string | null>(null);
   const closePictureInPicture = useCallback(() => {
-    const pipVideo = document.pictureInPictureElement as HTMLVideoElement | null;
+    const pipVideo =
+      (document.pictureInPictureElement as HTMLVideoElement | null) ??
+      Array.from(document.querySelectorAll("video")).find(isVideoInPiP) ??
+      null;
     if (!pipVideo) return;
 
-    if (typeof pipVideo.pause === "function") {
-      pipVideo.pause();
-    }
-    void document.exitPictureInPicture().catch((error: unknown) => {
+    pipVideo.pause();
+    void exitPiP(pipVideo).catch((error: unknown) => {
       console.error("Unable to close picture-in-picture:", error);
     });
   }, []);
@@ -306,8 +308,8 @@ export function PersistentVideoPlayerProvider({
 
       const currentVideo = document.querySelector("video");
       if (
-        document.pictureInPictureEnabled &&
         currentVideo &&
+        isPiPSupported(currentVideo) &&
         !currentVideo.paused &&
         !currentVideo.ended &&
         !pipSourceIdRef.current

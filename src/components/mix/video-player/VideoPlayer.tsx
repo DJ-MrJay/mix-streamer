@@ -28,6 +28,13 @@ import {
 import { cn } from "@/lib/utils";
 
 import { PlayerControls } from "./PlayerControls";
+import {
+  enterPiP,
+  exitPiP,
+  isPiPAvailable,
+  isPiPSupported,
+  isVideoInPiP,
+} from "./pip";
 import { lockVideoOrientation, unlockVideoOrientation } from "./useFullscreen";
 import type { VideoPlayerProps, VideoPlayerState } from "./types";
 
@@ -69,8 +76,7 @@ const getBufferedEnd = (video: HTMLVideoElement) => {
 };
 
 const subscribeToNothing = () => () => undefined;
-const getPiPEnabledSnapshot = () =>
-  document.pictureInPictureEnabled === true;
+const getPiPEnabledSnapshot = isPiPAvailable;
 const getPiPServerSnapshot = () => false;
 
 export function VideoPlayer({
@@ -105,6 +111,7 @@ export function VideoPlayer({
   const pendingPlayRef = useRef(autoPlay);
   const isSurfaceVisibleRef = useRef(isSurfaceVisible);
   const navigationPendingRef = useRef(false);
+  const pipStateRef = useRef(false);
   const [isActive, setIsActive] = useState(autoPlay);
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(
     null,
@@ -216,7 +223,7 @@ export function VideoPlayer({
           isMuted: video.muted,
           isPlaying: !video.paused && !video.ended,
           playbackRate: video.playbackRate,
-          isPiP: document.pictureInPictureElement === video,
+          isPiP: isVideoInPiP(video),
         }));
 
       if (options?.deferred) {
@@ -228,7 +235,7 @@ export function VideoPlayer({
         if (
           !isSurfaceVisibleRef.current ||
           navigationPendingRef.current ||
-          document.pictureInPictureElement === video
+          isVideoInPiP(video)
         ) {
           return;
         }
@@ -332,21 +339,18 @@ export function VideoPlayer({
         void startPlayback();
       }
     };
-    const handleEnterPictureInPicture = () => {
+    // Safari fires both the standard events and webkitpresentationmodechanged
+    // depending on the platform, so derive the state and only dispatch changes.
+    const handlePresentationModeChange = () => {
+      const isPiP = isVideoInPiP(video);
       syncState(video);
+      if (pipStateRef.current === isPiP) return;
+
+      pipStateRef.current = isPiP;
       window.dispatchEvent(
         new CustomEvent<VideoPictureInPictureChangedDetail>(
           VIDEO_PIP_STATE_CHANGED_EVENT,
-          { detail: { sourceId, isPiP: true } },
-        ),
-      );
-    };
-    const handleLeavePictureInPicture = () => {
-      syncState(video);
-      window.dispatchEvent(
-        new CustomEvent<VideoPictureInPictureChangedDetail>(
-          VIDEO_PIP_STATE_CHANGED_EVENT,
-          { detail: { sourceId, isPiP: false } },
+          { detail: { sourceId, isPiP } },
         ),
       );
     };
@@ -362,12 +366,12 @@ export function VideoPlayer({
         navigationPendingTimerRef.current = null;
       }, 5000);
 
-      if (document.pictureInPictureElement === video) return;
-      if (!document.pictureInPictureEnabled || video.paused || video.ended) {
+      if (isVideoInPiP(video)) return;
+      if (!isPiPSupported(video) || video.paused || video.ended) {
         return;
       }
 
-      void video.requestPictureInPicture().catch(() => {
+      void enterPiP(video).catch(() => {
         window.dispatchEvent(new Event(VIDEO_PIP_REQUEST_FAILED_EVENT));
       });
     };
@@ -389,19 +393,18 @@ export function VideoPlayer({
     video.addEventListener("playing", handlePlaying);
     video.addEventListener("loadedmetadata", handleLoadedMetadata);
     video.addEventListener("error", handleError);
+    video.addEventListener("enterpictureinpicture", handlePresentationModeChange);
+    video.addEventListener("leavepictureinpicture", handlePresentationModeChange);
     video.addEventListener(
-      "enterpictureinpicture",
-      handleEnterPictureInPicture,
-    );
-    video.addEventListener(
-      "leavepictureinpicture",
-      handleLeavePictureInPicture,
+      "webkitpresentationmodechanged",
+      handlePresentationModeChange,
     );
     window.addEventListener(
       VIDEO_PIP_BEFORE_NAVIGATION_EVENT,
       handleBeforeNavigation,
     );
 
+    pipStateRef.current = isVideoInPiP(video);
     syncState(video);
     if (!video.paused) handlePlay();
     if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
@@ -422,11 +425,15 @@ export function VideoPlayer({
       video.removeEventListener("error", handleError);
       video.removeEventListener(
         "enterpictureinpicture",
-        handleEnterPictureInPicture,
+        handlePresentationModeChange,
       );
       video.removeEventListener(
         "leavepictureinpicture",
-        handleLeavePictureInPicture,
+        handlePresentationModeChange,
+      );
+      video.removeEventListener(
+        "webkitpresentationmodechanged",
+        handlePresentationModeChange,
       );
       window.removeEventListener(
         VIDEO_PIP_BEFORE_NAVIGATION_EVENT,
@@ -596,13 +603,13 @@ export function VideoPlayer({
 
   const togglePiP = useCallback(async () => {
     const video = videoRef.current;
-    if (!video || !document.pictureInPictureEnabled) return;
+    if (!video || !isPiPSupported(video)) return;
 
     try {
-      if (document.pictureInPictureElement === video) {
-        await document.exitPictureInPicture();
+      if (isVideoInPiP(video)) {
+        await exitPiP(video);
       } else {
-        await video.requestPictureInPicture();
+        await enterPiP(video);
       }
     } catch (error) {
       console.error("Unable to change picture-in-picture state:", error);
