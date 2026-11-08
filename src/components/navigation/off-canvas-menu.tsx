@@ -15,7 +15,6 @@ import {
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import AppImage from "@/components/ui/app-image";
 import type { AppTheme } from "@/lib/theme";
 
 const navigationLinks = [

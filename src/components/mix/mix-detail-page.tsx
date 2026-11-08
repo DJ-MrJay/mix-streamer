@@ -155,9 +155,7 @@ export default async function MixDetailPage({
     mediaType === "video"
       ? videoMixes.flatMap((candidateMix) => {
           const href = getMixHref(candidateMix);
-          return candidateMix.id !== mix.id && href
-            ? [href]
-            : [];
+          return candidateMix.id !== mix.id && href ? [href] : [];
         })
       : [];
 

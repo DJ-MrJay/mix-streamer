@@ -181,8 +181,7 @@ export default function PlayerBar({
     const handleEnded = () => {
       const eligibleMixes = availableMixes.filter((mix) => {
         return (
-          mix.id !== currentTrack.id &&
-          (mix.media_type ?? "audio") === "audio"
+          mix.id !== currentTrack.id && (mix.media_type ?? "audio") === "audio"
         );
       });
 

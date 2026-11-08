@@ -6,8 +6,7 @@ type WebKitVideoElement = HTMLVideoElement & {
   webkitSupportsPresentationMode?: (mode: string) => boolean;
 };
 
-const getWebKitVideo = (video: HTMLVideoElement) =>
-  video as WebKitVideoElement;
+const getWebKitVideo = (video: HTMLVideoElement) => video as WebKitVideoElement;
 
 const supportsWebKitPresentationMode = (video: HTMLVideoElement) => {
   const webkitVideo = getWebKitVideo(video);

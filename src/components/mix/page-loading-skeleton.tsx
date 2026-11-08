@@ -135,11 +135,7 @@ export function MixDetailLoadingSkeleton({
           <aside className="hidden space-y-4 lg:block">
             <Skeleton className="h-6 w-48 rounded-sm" />
             {[0, 1, 2].map((item) => (
-              <MixCardPlaceholder
-                key={item}
-                mediaType={mediaType}
-                smallCover
-              />
+              <MixCardPlaceholder key={item} mediaType={mediaType} smallCover />
             ))}
           </aside>
         </div>
