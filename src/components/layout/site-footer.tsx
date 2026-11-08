@@ -2,6 +2,7 @@ import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faTelegram,
+  faSoundcloud,
   faFacebook,
   faXTwitter,
   faMixcloud,
@@ -23,15 +24,19 @@ const socialLinks: SocialLink[] = [
     icon: faTelegram,
   },
   {
-    href: "https://www.mixcloud.com/djmrjay",
-    label: "Mixcloud",
-    icon: faMixcloud,
+    href: "https://soundcloud.com/dj_mrjay/",
+    label: "SoundCloud",
+    icon: faSoundcloud,
   },
-
   {
     href: "https://x.com/dj_mrjay",
     label: "X",
     icon: faXTwitter,
+  },
+  {
+    href: "https://www.mixcloud.com/djmrjay",
+    label: "Mixcloud",
+    icon: faMixcloud,
   },
   {
     href: "https://www.facebook.com/djmrjay.ke/",
