@@ -26,4 +26,5 @@ export type VideoPlayerProps = {
   onRetry?: () => void;
   onResumeTimeChange?: (time: number, duration: number) => void;
   onClearResumeTime?: () => void;
+  isSurfaceVisible?: boolean;
 };

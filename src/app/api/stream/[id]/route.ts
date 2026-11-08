@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 60;
+const MAX_RATE_LIMIT_ENTRIES = 10_000;
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 
 const getRequestKey = (request: NextRequest) => {
@@ -18,9 +19,29 @@ const getRequestKey = (request: NextRequest) => {
   return forwardedFor?.split(",")[0]?.trim() || realIp || "unknown";
 };
 
+const pruneRateLimitMap = (now: number) => {
+  for (const [key, entry] of rateLimitMap) {
+    if (entry.resetAt <= now) {
+      rateLimitMap.delete(key);
+    }
+  }
+
+  while (rateLimitMap.size >= MAX_RATE_LIMIT_ENTRIES) {
+    const oldestKey = rateLimitMap.keys().next().value;
+
+    if (oldestKey === undefined) break;
+    rateLimitMap.delete(oldestKey);
+  }
+};
+
 const enforceRateLimit = (request: NextRequest) => {
   const key = getRequestKey(request);
   const now = Date.now();
+
+  if (rateLimitMap.size >= MAX_RATE_LIMIT_ENTRIES) {
+    pruneRateLimitMap(now);
+  }
+
   const entry = rateLimitMap.get(key);
 
   if (!entry || entry.resetAt <= now) {
@@ -301,9 +322,21 @@ export async function GET(
       },
     );
 
-    const stream = Readable.toWeb(
-      response.data as Readable,
-    ) as unknown as BodyInit;
+    const upstream = response.data as Readable;
+    const abortUpstream = () => upstream.destroy();
+    const detachAbortListener = () =>
+      req.signal.removeEventListener("abort", abortUpstream);
+
+    upstream.once("end", detachAbortListener);
+    upstream.once("close", detachAbortListener);
+
+    if (req.signal.aborted) {
+      abortUpstream();
+    } else {
+      req.signal.addEventListener("abort", abortUpstream, { once: true });
+    }
+
+    const stream = Readable.toWeb(upstream) as unknown as BodyInit;
 
     return new Response(stream, {
       status: range.status,
@@ -321,7 +354,7 @@ export async function GET(
         : 500;
     const message =
       status === 502
-        ? "The video is temporarily unavailable because its storage provider rejected the download."
+        ? "The media file is temporarily unavailable because its storage provider rejected the download."
         : "Internal server error";
 
     return new Response(message, { status });
@@ -333,6 +366,16 @@ export async function HEAD(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
+    if (!enforceRateLimit(req)) {
+      return new Response(null, {
+        status: 429,
+        headers: {
+          "Retry-After": "60",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
     const params = await context.params;
     const fileDetails = await getAudioFileDetails(params.id);
 

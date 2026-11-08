@@ -102,7 +102,8 @@ export default function MixCard({
 
     if (isVideo) {
       if (detailHref) {
-        router.push(detailHref);
+        const separator = detailHref.includes("?") ? "&" : "?";
+        router.push(`${detailHref}${separator}autoplay=1`);
       }
 
       return;

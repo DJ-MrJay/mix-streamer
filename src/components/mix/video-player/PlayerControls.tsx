@@ -36,6 +36,7 @@ export function PlayerControls({
   isFullscreen,
   isCasting,
   isCastAvailable,
+  isPiPEnabled,
   onPlay,
   onSeek,
   onVolume,
@@ -50,6 +51,7 @@ export function PlayerControls({
   isFullscreen: boolean;
   isCasting: boolean;
   isCastAvailable: boolean;
+  isPiPEnabled: boolean;
   onPlay: () => void;
   onSeek: (time: number) => void;
   onVolume: (volume: number) => void;
@@ -121,7 +123,7 @@ export function PlayerControls({
           {formatTime(state.currentTime)}
         </span>
         <div
-          className={`group/seek h-3 flex-1 cursor-pointer py-1 ${
+          className={`group/seek h-3 flex-1 cursor-pointer touch-none select-none py-1 ${
             isDragging ? "cursor-grabbing" : ""
           }`}
           onPointerDown={handleSeekPointerDown}
@@ -210,7 +212,7 @@ export function PlayerControls({
           className="hidden h-1 w-20 accent-[var(--my-light-blue)] sm:block"
         />
         <span className="flex-1" />
-        <div ref={menuRef} className="relative hidden md:block">
+        <div ref={menuRef} className="relative">
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
@@ -254,16 +256,18 @@ export function PlayerControls({
             </div>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onPiP}
-          className="hidden rounded p-2 hover:bg-white/15 md:block"
-          aria-label={
-            state.isPiP ? "Exit picture in picture" : "Picture in picture"
-          }
-        >
-          <PictureInPictureIcon size={19} />
-        </button>
+        {isPiPEnabled && (
+          <button
+            type="button"
+            onClick={onPiP}
+            className="rounded p-2 hover:bg-white/15"
+            aria-label={
+              state.isPiP ? "Exit picture in picture" : "Picture in picture"
+            }
+          >
+            <PictureInPictureIcon size={19} />
+          </button>
+        )}
         {isCastAvailable && (
           <button
             type="button"

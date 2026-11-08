@@ -119,6 +119,9 @@ function PersistentVideoSurface({
         resumeTime={video.resumeTime}
         onResumeTimeChange={video.onResumeTimeChange}
         onClearResumeTime={video.onClearResumeTime}
+        isSurfaceVisible={
+          Boolean(anchor?.isConnected) && isVideoDetailPath(pathname)
+        }
         className="h-full w-full rounded-none md:rounded-lg"
       />
     </div>
@@ -174,7 +177,17 @@ export function PersistentVideoPlayerProvider({
 
       const returnHref = pipReturnHrefRef.current;
       pipReturnHrefRef.current = null;
-      if (!returnHref) return;
+
+      if (!returnHref) {
+        // PiP was entered manually and the user has left the detail page.
+        // Do not keep an invisible player running off-screen.
+        if (!isVideoDetailPath(window.location.pathname)) {
+          const element = document.querySelector("video");
+          element?.pause();
+          setVideo(null);
+        }
+        return;
+      }
 
       const returnUrl = new URL(returnHref, window.location.href);
       if (
@@ -307,6 +320,32 @@ export function PersistentVideoPlayerProvider({
     document.addEventListener("click", handleNavigationClick, true);
     return () =>
       document.removeEventListener("click", handleNavigationClick, true);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (isVideoDetailPath(pathname)) return;
+    if (pipSourceIdRef.current) return;
+
+    const stopPlayback = () => {
+      const element = document.querySelector("video");
+      element?.pause();
+      setVideo(null);
+    };
+
+    if (!pendingReturnHrefRef.current) {
+      stopPlayback();
+      return;
+    }
+
+    // A PiP request was started before this navigation; give the browser a
+    // moment to enter PiP before deciding the video should stop.
+    const timer = window.setTimeout(() => {
+      if (pipSourceIdRef.current) return;
+      pendingReturnHrefRef.current = null;
+      stopPlayback();
+    }, 1500);
+
+    return () => window.clearTimeout(timer);
   }, [pathname]);
 
   return (

@@ -27,9 +27,21 @@ const SUPPORTED_AUDIO_EXTENSIONS = [
   ".flac",
 ] as const;
 
-const SUPPORTED_VIDEO_EXTENSIONS = [".mp4", ".m4v", ".webm"] as const;
+const SUPPORTED_VIDEO_EXTENSIONS = [
+  ".mp4",
+  ".m4v",
+  ".webm",
+  ".mov",
+  ".mkv",
+] as const;
 
-const SUPPORTED_VIDEO_MIME_TYPES = ["video/mp4", "video/x-m4v", "video/webm"];
+const SUPPORTED_VIDEO_MIME_TYPES = [
+  "video/mp4",
+  "video/x-m4v",
+  "video/webm",
+  "video/quicktime",
+  "video/x-matroska",
+];
 
 const getPositiveInteger = (value: string | number | null | undefined) => {
   const parsedValue =

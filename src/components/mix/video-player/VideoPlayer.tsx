@@ -1,11 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
-  ArrowCounterClockwiseIcon,
-  PlayIcon,
-} from "@phosphor-icons/react";
+  startTransition,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 import AppImage from "@/components/ui/app-image";
 import LoadingSpinner from "@/components/ui/loading-spinner";
@@ -13,12 +18,17 @@ import { useCast } from "@/hooks/use-cast";
 import { usePlayer } from "@/hooks/use-player";
 import {
   AUDIO_PLAYBACK_STARTED_EVENT,
+  VIDEO_PIP_BEFORE_NAVIGATION_EVENT,
+  VIDEO_PIP_REQUEST_FAILED_EVENT,
+  VIDEO_PIP_STATE_CHANGED_EVENT,
   VIDEO_PLAYBACK_STARTED_EVENT,
+  type VideoPictureInPictureChangedDetail,
   type VideoPlaybackStartedDetail,
 } from "@/lib/playback-coordination";
 import { cn } from "@/lib/utils";
 
 import { PlayerControls } from "./PlayerControls";
+import { lockVideoOrientation, unlockVideoOrientation } from "./useFullscreen";
 import type { VideoPlayerProps, VideoPlayerState } from "./types";
 
 const LazyNextVideoPlayer = dynamic(() => import("next-video/player"), {
@@ -58,6 +68,11 @@ const getBufferedEnd = (video: HTMLVideoElement) => {
   }
 };
 
+const subscribeToNothing = () => () => undefined;
+const getPiPEnabledSnapshot = () =>
+  document.pictureInPictureEnabled === true;
+const getPiPServerSnapshot = () => false;
+
 export function VideoPlayer({
   src,
   poster,
@@ -74,13 +89,26 @@ export function VideoPlayer({
   onRetry,
   onResumeTimeChange,
   onClearResumeTime,
+  isSurfaceVisible = true,
 }: VideoPlayerProps) {
   const sourceId = useId();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastPersistedAtRef = useRef(0);
   const controlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigationPendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const hasAppliedResumeRef = useRef(false);
+  const autoPlayAttemptedRef = useRef(false);
+  const isPlaySessionActiveRef = useRef(false);
+  const pendingPlayRef = useRef(autoPlay);
+  const isSurfaceVisibleRef = useRef(isSurfaceVisible);
+  const navigationPendingRef = useRef(false);
   const [isActive, setIsActive] = useState(autoPlay);
+  const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(
+    null,
+  );
   const [state, setState] = useState(initialState);
   const [playbackError, setPlaybackError] = useState<Error | null>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
@@ -91,26 +119,71 @@ export function VideoPlayer({
     title,
     mediaKey: src,
     mediaRef: videoRef,
+    mediaElement: videoElement,
   });
+  const isPiPEnabled = useSyncExternalStore(
+    subscribeToNothing,
+    getPiPEnabledSnapshot,
+    getPiPServerSnapshot,
+  );
 
   const attachVideo = useCallback((video: HTMLVideoElement | null) => {
     videoRef.current = video;
+
+    if (video) {
+      video.preload = pendingPlayRef.current ? "auto" : "metadata";
+
+      if (pendingPlayRef.current) {
+        // Attempt play while the user activation is still valid. If the
+        // browser blocks it, the metadata listener retries once.
+        void video.play().catch(() => undefined);
+      }
+    }
+
+    setVideoElement(video);
   }, []);
 
-  const play = useCallback(async () => {
+  useEffect(() => {
+    hasAppliedResumeRef.current = false;
+    autoPlayAttemptedRef.current = false;
+    isPlaySessionActiveRef.current = false;
+    pendingPlayRef.current = autoPlay;
+  }, [src, autoPlay]);
+
+  const startPlayback = useCallback(async () => {
     const video = videoRef.current;
     if (!video) return;
 
     try {
-      if (video.paused) await video.play();
-      else video.pause();
+      await video.play();
     } catch (error) {
+      if (
+        error instanceof DOMException &&
+        (error.name === "AbortError" || error.name === "NotAllowedError")
+      ) {
+        setState((current) => ({
+          ...current,
+          isBuffering: false,
+          isPlaying: false,
+        }));
+        return;
+      }
+
       const playbackError =
         error instanceof Error ? error : new Error("Playback was blocked.");
       setPlaybackError(playbackError);
+      setState((current) => ({ ...current, isBuffering: false }));
       onError?.(playbackError);
     }
   }, [onError]);
+
+  const togglePlayback = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (video.paused || video.ended) void startPlayback();
+    else video.pause();
+  }, [startPlayback]);
 
   const persistProgress = useCallback(
     (video: HTMLVideoElement, force = false) => {
@@ -131,50 +204,99 @@ export function VideoPlayer({
     [onClearResumeTime, onResumeTimeChange],
   );
 
-  const syncState = useCallback((video: HTMLVideoElement) => {
-    setState((current) => ({
-      ...current,
-      currentTime: video.currentTime,
-      duration: Number.isFinite(video.duration) ? video.duration : 0,
-      buffered: getBufferedEnd(video),
-      volume: video.volume,
-      isMuted: video.muted,
-      isPlaying: !video.paused && !video.ended,
-      playbackRate: video.playbackRate,
-      isPiP: document.pictureInPictureElement === video,
-    }));
-  }, []);
+  const syncState = useCallback(
+    (video: HTMLVideoElement, options?: { deferred?: boolean }) => {
+      const applyState = () =>
+        setState((current) => ({
+          ...current,
+          currentTime: video.currentTime,
+          duration: Number.isFinite(video.duration) ? video.duration : 0,
+          buffered: getBufferedEnd(video),
+          volume: video.volume,
+          isMuted: video.muted,
+          isPlaying: !video.paused && !video.ended,
+          playbackRate: video.playbackRate,
+          isPiP: document.pictureInPictureElement === video,
+        }));
+
+      if (options?.deferred) {
+        // Rendering progress while the surface is off-screen, in
+        // picture-in-picture, or mid-navigation is wasted work, and those
+        // renders restart any in-flight route transition, so heavy pages never
+        // commit. Progress ticks also stay out of the urgent lane for the same
+        // reason.
+        if (
+          !isSurfaceVisibleRef.current ||
+          navigationPendingRef.current ||
+          document.pictureInPictureElement === video
+        ) {
+          return;
+        }
+        startTransition(applyState);
+        return;
+      }
+
+      applyState();
+    },
+    [],
+  );
 
   useEffect(() => {
+    isSurfaceVisibleRef.current = isSurfaceVisible;
+    navigationPendingRef.current = false;
+
+    if (!isSurfaceVisible) return;
+
     const video = videoRef.current;
+    if (video) syncState(video);
+  }, [isSurfaceVisible, syncState]);
+
+  useEffect(
+    () => () => {
+      if (navigationPendingTimerRef.current) {
+        clearTimeout(navigationPendingTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const video = videoElement;
     if (!video) return;
 
     const handlePlay = () => {
       syncState(video);
-      const player = usePlayer.getState();
-      player.pause();
-      player.hidePlayerBar();
-      window.dispatchEvent(
-        new CustomEvent<VideoPlaybackStartedDetail>(
-          VIDEO_PLAYBACK_STARTED_EVENT,
-          { detail: { sourceId } },
-        ),
-      );
+
+      if (!isPlaySessionActiveRef.current) {
+        isPlaySessionActiveRef.current = true;
+        const player = usePlayer.getState();
+        player.pause();
+        player.hidePlayerBar();
+        window.dispatchEvent(
+          new CustomEvent<VideoPlaybackStartedDetail>(
+            VIDEO_PLAYBACK_STARTED_EVENT,
+            { detail: { sourceId } },
+          ),
+        );
+        onPlay?.();
+      }
+
       setPlaybackError(null);
-      onPlay?.();
     };
     const handlePause = () => {
+      isPlaySessionActiveRef.current = false;
       syncState(video);
       persistProgress(video, true);
       onPause?.();
     };
     const handleEnded = () => {
+      isPlaySessionActiveRef.current = false;
       syncState(video);
       persistProgress(video, true);
       onEnded?.();
     };
     const handleTimeUpdate = () => {
-      syncState(video);
+      syncState(video, { deferred: true });
       onTimeUpdate?.(video.currentTime);
       persistProgress(video);
     };
@@ -193,16 +315,69 @@ export function VideoPlayer({
       onError?.(error);
     };
     const handleLoadedMetadata = () => {
-      applyResumePosition(video, resumeTime);
+      if (!hasAppliedResumeRef.current) {
+        applyResumePosition(video, resumeTime);
+        hasAppliedResumeRef.current = true;
+      }
+
       syncState(video);
       setPlaybackError(null);
-      if (autoPlay) void play();
-    };
-    const sync = () => syncState(video);
 
-    video.preload = "none";
-    video.playsInline = true;
-    video.loop = loop;
+      if (
+        !autoPlayAttemptedRef.current &&
+        (autoPlay || pendingPlayRef.current)
+      ) {
+        autoPlayAttemptedRef.current = true;
+        pendingPlayRef.current = false;
+        void startPlayback();
+      }
+    };
+    const handleEnterPictureInPicture = () => {
+      syncState(video);
+      window.dispatchEvent(
+        new CustomEvent<VideoPictureInPictureChangedDetail>(
+          VIDEO_PIP_STATE_CHANGED_EVENT,
+          { detail: { sourceId, isPiP: true } },
+        ),
+      );
+    };
+    const handleLeavePictureInPicture = () => {
+      syncState(video);
+      window.dispatchEvent(
+        new CustomEvent<VideoPictureInPictureChangedDetail>(
+          VIDEO_PIP_STATE_CHANGED_EVENT,
+          { detail: { sourceId, isPiP: false } },
+        ),
+      );
+    };
+    const handleBeforeNavigation = () => {
+      // Suppress progress rendering until the route commits (or this click
+      // turns out not to navigate). The surface is invisible either way.
+      navigationPendingRef.current = true;
+      if (navigationPendingTimerRef.current) {
+        clearTimeout(navigationPendingTimerRef.current);
+      }
+      navigationPendingTimerRef.current = setTimeout(() => {
+        navigationPendingRef.current = false;
+        navigationPendingTimerRef.current = null;
+      }, 5000);
+
+      if (document.pictureInPictureElement === video) return;
+      if (!document.pictureInPictureEnabled || video.paused || video.ended) {
+        return;
+      }
+
+      void video.requestPictureInPicture().catch(() => {
+        window.dispatchEvent(new Event(VIDEO_PIP_REQUEST_FAILED_EVENT));
+      });
+    };
+    const sync = () => syncState(video, { deferred: true });
+
+    const media = videoRef.current;
+    if (media) {
+      media.playsInline = true;
+      media.loop = loop;
+    }
     video.addEventListener("play", handlePlay);
     video.addEventListener("pause", handlePause);
     video.addEventListener("ended", handleEnded);
@@ -214,6 +389,21 @@ export function VideoPlayer({
     video.addEventListener("playing", handlePlaying);
     video.addEventListener("loadedmetadata", handleLoadedMetadata);
     video.addEventListener("error", handleError);
+    video.addEventListener(
+      "enterpictureinpicture",
+      handleEnterPictureInPicture,
+    );
+    video.addEventListener(
+      "leavepictureinpicture",
+      handleLeavePictureInPicture,
+    );
+    window.addEventListener(
+      VIDEO_PIP_BEFORE_NAVIGATION_EVENT,
+      handleBeforeNavigation,
+    );
+
+    syncState(video);
+    if (!video.paused) handlePlay();
     if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
       handleLoadedMetadata();
     }
@@ -230,10 +420,22 @@ export function VideoPlayer({
       video.removeEventListener("playing", handlePlaying);
       video.removeEventListener("loadedmetadata", handleLoadedMetadata);
       video.removeEventListener("error", handleError);
+      video.removeEventListener(
+        "enterpictureinpicture",
+        handleEnterPictureInPicture,
+      );
+      video.removeEventListener(
+        "leavepictureinpicture",
+        handleLeavePictureInPicture,
+      );
+      window.removeEventListener(
+        VIDEO_PIP_BEFORE_NAVIGATION_EVENT,
+        handleBeforeNavigation,
+      );
     };
   }, [
-    loop,
     autoPlay,
+    loop,
     onEnded,
     onError,
     onPause,
@@ -242,14 +444,16 @@ export function VideoPlayer({
     onClearResumeTime,
     onTimeUpdate,
     persistProgress,
-    play,
     resumeTime,
     sourceId,
+    src,
+    startPlayback,
     syncState,
+    videoElement,
   ]);
 
   useEffect(() => {
-    const video = videoRef.current;
+    const video = videoElement;
     if (!video) return;
     const pause = () => video.pause();
     const pauseOtherVideo = (event: Event) => {
@@ -271,7 +475,7 @@ export function VideoPlayer({
       window.removeEventListener("pagehide", persist);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [persistProgress, sourceId, syncState]);
+  }, [persistProgress, sourceId, videoElement]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 640px)");
@@ -282,8 +486,12 @@ export function VideoPlayer({
   }, []);
 
   useEffect(() => {
-    const syncFullscreen = () =>
-      setIsFullscreen(document.fullscreenElement === containerRef.current);
+    const syncFullscreen = () => {
+      const active = document.fullscreenElement === containerRef.current;
+      setIsFullscreen(active);
+
+      if (!active) void unlockVideoOrientation(window.screen);
+    };
     document.addEventListener("fullscreenchange", syncFullscreen);
     return () =>
       document.removeEventListener("fullscreenchange", syncFullscreen);
@@ -291,8 +499,8 @@ export function VideoPlayer({
 
   const handleVideoClick = useCallback(() => {
     if (isMobile) return;
-    void play();
-  }, [isMobile, play]);
+    togglePlayback();
+  }, [isMobile, togglePlayback]);
 
   const handlePlayerActivity = useCallback(() => {
     setControlsVisible(true);
@@ -370,18 +578,15 @@ export function VideoPlayer({
   const toggleFullscreen = useCallback(async () => {
     const container = containerRef.current;
     if (!container) return;
+
     try {
       if (document.fullscreenElement === container) {
         await document.exitFullscreen();
+        await unlockVideoOrientation(window.screen);
       } else {
         await container.requestFullscreen({ navigationUI: "hide" });
-            if (window.matchMedia("(max-width: 640px)").matches) {
-          const orientation = screen.orientation as ScreenOrientation & {
-            lock?: (orientation: string) => Promise<unknown> | unknown;
-          };
-          await Promise.resolve(orientation.lock?.("landscape")).catch(
-            () => undefined,
-          );
+        if (window.matchMedia("(max-width: 640px)").matches) {
+          await lockVideoOrientation(window.screen, "landscape");
         }
       }
     } catch (error) {
@@ -392,6 +597,7 @@ export function VideoPlayer({
   const togglePiP = useCallback(async () => {
     const video = videoRef.current;
     if (!video || !document.pictureInPictureEnabled) return;
+
     try {
       if (document.pictureInPictureElement === video) {
         await document.exitPictureInPicture();
@@ -400,14 +606,19 @@ export function VideoPlayer({
       }
     } catch (error) {
       console.error("Unable to change picture-in-picture state:", error);
+      window.dispatchEvent(new Event(VIDEO_PIP_REQUEST_FAILED_EVENT));
     }
   }, []);
 
   const retry = useCallback(() => {
+    const video = videoRef.current;
     onRetry?.();
     setPlaybackError(null);
-    videoRef.current?.load();
-  }, [onRetry]);
+    if (!video) return;
+
+    video.load();
+    void startPlayback();
+  }, [onRetry, startPlayback]);
 
   return (
     <div
@@ -418,6 +629,7 @@ export function VideoPlayer({
       )}
       onDoubleClick={() => void toggleFullscreen()}
       onKeyDown={(event) => {
+        if (event.defaultPrevented) return;
         if (
           event.target instanceof HTMLButtonElement ||
           event.target instanceof HTMLInputElement
@@ -426,7 +638,7 @@ export function VideoPlayer({
         }
         if (event.key === " " || event.key.toLowerCase() === "k") {
           event.preventDefault();
-          void play();
+          togglePlayback();
         } else if (event.key.toLowerCase() === "m") {
           toggleMute();
         } else if (event.key === "ArrowLeft") {
@@ -444,7 +656,10 @@ export function VideoPlayer({
       {!isActive ? (
         <button
           type="button"
-          onClick={() => setIsActive(true)}
+          onClick={() => {
+            pendingPlayRef.current = true;
+            setIsActive(true);
+          }}
           className="absolute inset-0 z-10 flex items-center justify-center bg-gradient-to-br from-black/25 to-black/65"
           aria-label="Load video player"
         >
@@ -497,7 +712,8 @@ export function VideoPlayer({
             isFullscreen={isFullscreen}
             isCasting={isCasting}
             isCastAvailable={isCastAvailable}
-            onPlay={() => void play()}
+            isPiPEnabled={isPiPEnabled}
+            onPlay={togglePlayback}
             onSeek={seekTo}
             onVolume={setVolume}
             onMute={toggleMute}
