@@ -78,7 +78,7 @@ export default function MetadataSyncPanel({
             <CardTitle className="text-2xl font-semibold tracking-tight text-foreground">
               Drive library importer
             </CardTitle>
-            <CardDescription className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            <CardDescription className="text-sm leading-relaxed text-muted-foreground">
               Import brand-new audio and video files from your Google Drive
               folders into Supabase, skip rows that already exist by{" "}
               <code>drive_file_id</code>, and optionally sync metadata and video
@@ -87,7 +87,7 @@ export default function MetadataSyncPanel({
           </div>
         </CardHeader>
 
-        <CardContent className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-4">
+        <CardContent className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
           <div className="rounded-sm bg-background/50 p-4">
             <p className="font-medium text-foreground">Primary workflow</p>
             <p className="mt-1">
