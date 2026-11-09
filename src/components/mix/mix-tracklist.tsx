@@ -1,6 +1,6 @@
 "use client";
 
-import { SpeakerHighIcon } from "@phosphor-icons/react";
+import { SpeakerSimpleHighIcon } from "@phosphor-icons/react";
 
 import {
   Tooltip,
@@ -36,7 +36,7 @@ export default function MixTracklist({
     : -1;
 
   return (
-    <ol className="columns-1 gap-10 space-y-0.5 md:columns-2">
+    <ol className="columns-1 gap-10 space-y-1 md:columns-2">
       {entries.map((entry, index) => {
         const startTimeSeconds = entry.startTimeSeconds;
         const isActive = index === activeIndex;
@@ -48,7 +48,7 @@ export default function MixTracklist({
               }`}
             >
               {isActive ? (
-                <SpeakerHighIcon aria-hidden="true" className="size-4" />
+                <SpeakerSimpleHighIcon aria-hidden="true" className="size-4" />
               ) : (
                 `${entry.position}.`
               )}
@@ -63,7 +63,7 @@ export default function MixTracklist({
             className="break-inside-avoid"
           >
             {enableJump && startTimeSeconds !== null ? (
-              <Tooltip delayDuration={3000}>
+              <Tooltip delayDuration={1000}>
                 <TooltipTrigger asChild>
                   <button
                     type="button"
@@ -78,9 +78,6 @@ export default function MixTracklist({
                     }`}
                   >
                     {label}
-                    <span className="shrink-0 pl-3 text-xs text-muted-foreground/70 tabular-nums">
-                      {formatTimestamp(startTimeSeconds)}
-                    </span>
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>Jump to this track</TooltipContent>
@@ -94,11 +91,6 @@ export default function MixTracklist({
                 }`}
               >
                 {label}
-                {startTimeSeconds !== null ? (
-                  <span className="shrink-0 pl-3 text-xs text-muted-foreground/70 tabular-nums">
-                    {formatTimestamp(startTimeSeconds)}
-                  </span>
-                ) : null}
               </div>
             )}
           </li>
