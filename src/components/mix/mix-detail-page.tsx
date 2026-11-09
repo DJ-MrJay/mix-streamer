@@ -6,6 +6,7 @@ import MixCard from "@/components/mix/mix-card";
 import PlayButton from "@/components/mix/play-button";
 import ShareButton from "@/components/mix/share-button";
 import MixVersionToggle from "@/components/mix/mix-version-toggle";
+import MixTracklist from "@/components/mix/mix-tracklist";
 import VideoPlayer from "@/components/mix/video-player";
 import AppImage from "@/components/ui/app-image";
 import {
@@ -24,7 +25,8 @@ import {
   getVideoMixes,
 } from "@/lib/mixes";
 import { toAbsoluteUrl } from "@/lib/site-url";
-import { getTracklistForMix } from "@/lib/tracklists";
+import { getTracklistEntriesForMix } from "@/lib/tracklists";
+import type { PlayerTrack } from "@/hooks/use-player";
 import type { MixMediaType } from "@/types/mix";
 import { CloudArrowDownIcon } from "@phosphor-icons/react/ssr";
 
@@ -137,11 +139,23 @@ export default async function MixDetailPage({
 
   const trackInfo = getDisplayTrackInfo(mix);
   const [tracklist, aboutDescription, similarMixes] = await Promise.all([
-    getTracklistForMix(mix),
+    getTracklistEntriesForMix(mix),
     getSharedMixDescription(mix),
     getSimilarMixes(mix, mediaType),
   ]);
   const isVideo = mediaType === "video";
+  const playerTrack = {
+    id: mix.id,
+    title: trackInfo.title,
+    drive_file_id: mix.drive_file_id,
+    slug: mix.slug,
+    media_type: mediaType,
+    cover_image_url: mix.cover_image_url ?? undefined,
+    artist: trackInfo.artist,
+    album: mix.album ?? null,
+    genre: mix.genre ?? null,
+    year: mix.year ?? null,
+  } satisfies PlayerTrack;
   const audioVersion =
     relatedMixes.find(
       (relatedMix) => (relatedMix.media_type ?? "audio") === "audio",
@@ -271,22 +285,7 @@ export default async function MixDetailPage({
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-3">
-                {isVideo ? null : (
-                  <PlayButton
-                    mix={{
-                      id: mix.id,
-                      title: trackInfo.title,
-                      drive_file_id: mix.drive_file_id,
-                      slug: mix.slug,
-                      media_type: mediaType,
-                      cover_image_url: mix.cover_image_url ?? undefined,
-                      artist: trackInfo.artist,
-                      album: mix.album ?? null,
-                      genre: mix.genre ?? null,
-                      year: mix.year ?? null,
-                    }}
-                  />
-                )}
+                {isVideo ? null : <PlayButton mix={playerTrack} />}
                 <a
                   href={`/api/stream/${mix.id}?download=1`}
                   download
@@ -340,19 +339,11 @@ export default async function MixDetailPage({
 
                   <AccordionContent className="pt-4">
                     {tracklist.length ? (
-                      <ol className="columns-1 gap-10 space-y-2 md:columns-2">
-                        {tracklist.map((track, index) => (
-                          <li
-                            key={`${track}-${index}`}
-                            className="flex break-inside-avoid rounded-md px-2 py-1 text-sm text-muted-foreground transition hover:bg-foreground/10 hover:text-foreground"
-                          >
-                            <span className="w-7 text-left text-muted-foreground/70">
-                              {index + 1}.
-                            </span>
-                            <span className="min-w-0 flex-1">{track}</span>
-                          </li>
-                        ))}
-                      </ol>
+                      <MixTracklist
+                        track={playerTrack}
+                        entries={tracklist}
+                        enableJump={!isVideo}
+                      />
                     ) : (
                       <div className="p-4 text-sm text-muted-foreground">
                         Tracklist will be added soon

@@ -23,6 +23,7 @@ export interface PlayerTrack {
 
 interface SetTrackOptions {
   autoplay?: boolean;
+  startAt?: number;
 }
 
 type PersistedPlayerSession = {
@@ -41,6 +42,10 @@ interface PlayerState {
   error: string | null;
 
   setTrack: (track: PlayerTrack, options?: SetTrackOptions) => Promise<void>;
+  playFromTrack: (
+    track: PlayerTrack,
+    startTimeSeconds: number,
+  ) => Promise<void>;
   toggle: () => Promise<void>;
   seek: (time: number) => void;
   setAudioVolume: (volume: number) => void;
@@ -283,8 +288,9 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
   const attachAudioListeners = (
     audio: HTMLAudioElement,
-    resumeTime = 0,
     audioTrackId: string,
+    resumeTime = 0,
+    startAt?: number,
   ) => {
     const syncState = (state: Partial<PlayerState>) => {
       if (!isActiveAudio(audio)) {
@@ -300,12 +306,14 @@ export const usePlayer = create<PlayerState>((set, get) => {
     };
 
     const onLoadedMetadata = () => {
-      if (resumeTime > 0) {
-        const maxResumeTime = Number.isFinite(audio.duration)
-          ? Math.max(0, audio.duration - 1)
-          : resumeTime;
+      const initialTime = startAt ?? resumeTime;
 
-        audio.currentTime = Math.min(resumeTime, maxResumeTime);
+      if (initialTime > 0) {
+        const maxInitialTime = Number.isFinite(audio.duration)
+          ? Math.max(0, audio.duration - 1)
+          : initialTime;
+
+        audio.currentTime = Math.min(initialTime, maxInitialTime);
       }
 
       syncState({
@@ -372,10 +380,14 @@ export const usePlayer = create<PlayerState>((set, get) => {
     };
   };
 
-  const createAudio = (track: PlayerTrack, resumeTime = 0) => {
+  const createAudio = (
+    track: PlayerTrack,
+    resumeTime = 0,
+    startAt?: number,
+  ) => {
     const audio = new Audio(`/api/stream/${track.id}`);
     audio.preload = "metadata";
-    audioCleanup = attachAudioListeners(audio, resumeTime, track.id);
+    audioCleanup = attachAudioListeners(audio, track.id, resumeTime, startAt);
     return audio;
   };
 
@@ -467,10 +479,16 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
     setTrack: async (track, options) => {
       const autoplay = options?.autoplay ?? false;
+      const startAt = options?.startAt;
       const { audio: currentAudio, currentTrack } = get();
 
       if (currentAudio && currentTrack?.id === track.id) {
         set({ currentTrack: track, error: null });
+
+        if (startAt != null) {
+          get().seek(startAt);
+        }
+
         persistPlayerSession();
 
         if (autoplay) {
@@ -482,7 +500,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
       releaseAudio(currentAudio);
 
-      const audio = createAudio(track, readAudioResumeTime(track.id));
+      const audio = createAudio(track, readAudioResumeTime(track.id), startAt);
       audio.preload = autoplay ? "auto" : "metadata";
 
       set({
@@ -503,6 +521,26 @@ export const usePlayer = create<PlayerState>((set, get) => {
       }
 
       audio.load();
+    },
+
+    playFromTrack: async (track, startTimeSeconds) => {
+      if (!Number.isFinite(startTimeSeconds) || startTimeSeconds < 0) {
+        return;
+      }
+
+      const { currentTrack, isPlaying, seek, play, setTrack } = get();
+
+      if (currentTrack?.id === track.id) {
+        seek(startTimeSeconds);
+
+        if (!isPlaying) {
+          await play();
+        }
+
+        return;
+      }
+
+      await setTrack(track, { autoplay: true, startAt: startTimeSeconds });
     },
 
     play: async () => {

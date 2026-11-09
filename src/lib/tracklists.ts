@@ -6,13 +6,17 @@ import { TRACKLISTS } from "@/data/tracklists";
 import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixes } from "@/lib/mixes";
 import { getSupabase } from "@/lib/supabase";
-import type { MixRecord, MixTrackRecord, TracklistsBySlug } from "@/types/mix";
+import type {
+  MixRecord,
+  MixTrackRecord,
+  TracklistEntry,
+  TracklistsBySlug,
+} from "@/types/mix";
 
 type MixTracklistIdentity = Pick<MixRecord, "id" | "slug" | "title" | "artist">;
-// Updated to include artist column
 type MixTracklistRow = Pick<
   MixTrackRecord,
-  "mix_id" | "position" | "title" | "artist"
+  "mix_id" | "position" | "title" | "artist" | "start_time_seconds"
 >;
 type TracklistQueryError = { code?: string; message: string } | null;
 type TracklistQueryResult = {
@@ -30,9 +34,10 @@ type TracklistFilterBuilder = {
 };
 type MixTracksTableClient = {
   select: (
-    columns: "mix_id, position, title, artist",
+    columns: "mix_id, position, title, artist, start_time_seconds",
   ) => TracklistFilterBuilder;
 };
+type TracklistEntriesBySlug = Record<string, TracklistEntry[]>;
 
 const collapseWhitespace = (value: string) => value.replace(/\s+/g, " ").trim();
 
@@ -48,11 +53,15 @@ const isMissingMixTracksTableError = (error: {
     ?.toLowerCase()
     .includes("could not find the table 'public.mix_tracks'");
 
-const getFallbackTracklist = (slug: string | null) =>
-  slug ? (TRACKLISTS[slug] ?? []) : [];
+const getFallbackTracklist = (slug: string | null): TracklistEntry[] =>
+  (slug ? (TRACKLISTS[slug] ?? []) : []).map((label, index) => ({
+    position: index + 1,
+    label,
+    startTimeSeconds: null,
+  }));
 
 const getFallbackTracklistsBySlug = (mixes: MixTracklistIdentity[]) => {
-  const fallbackTracklists: TracklistsBySlug = {};
+  const fallbackTracklists: TracklistEntriesBySlug = {};
 
   for (const mix of mixes) {
     const fallbackTracklist = getFallbackTracklist(mix.slug);
@@ -67,7 +76,7 @@ const getFallbackTracklistsBySlug = (mixes: MixTracklistIdentity[]) => {
 
 const shareTracklistsByTitle = (
   mixes: MixTracklistIdentity[],
-  tracklistsBySlug: TracklistsBySlug,
+  tracklistsBySlug: TracklistEntriesBySlug,
 ) => {
   const mixesByTitle = new Map<string, MixTracklistIdentity[]>();
 
@@ -127,8 +136,8 @@ const formatTrackString = (artist: string | null, title: string): string => {
   return trimmedArtist ? `${trimmedArtist} - ${trimmedTitle}` : trimmedTitle;
 };
 
-export const getTracklistsForMixes = cache(
-  async (mixes: MixTracklistIdentity[]): Promise<TracklistsBySlug> => {
+export const getTracklistEntriesForMixes = cache(
+  async (mixes: MixTracklistIdentity[]): Promise<TracklistEntriesBySlug> => {
     if (!mixes.length) {
       return {};
     }
@@ -144,9 +153,8 @@ export const getTracklistsForMixes = cache(
     const mixTracksTable = getSupabase().from(
       "mix_tracks",
     ) as unknown as MixTracksTableClient;
-    // Now selecting both title and artist
     const { data, error } = await mixTracksTable
-      .select("mix_id, position, title, artist")
+      .select("mix_id, position, title, artist, start_time_seconds")
       .in("mix_id", mixIds)
       .order("position", { ascending: true });
 
@@ -158,7 +166,7 @@ export const getTracklistsForMixes = cache(
       return shareTracklistsByTitle(mixes, getFallbackTracklistsBySlug(mixes));
     }
 
-    const tracklistsBySlug: TracklistsBySlug = {};
+    const tracklistsBySlug: TracklistEntriesBySlug = {};
 
     for (const track of data ?? []) {
       const slug = mixSlugsById.get(track.mix_id);
@@ -168,9 +176,11 @@ export const getTracklistsForMixes = cache(
       }
 
       tracklistsBySlug[slug] ??= [];
-      // Format the track string using artist + title (or fallback to title only)
-      const formattedTrack = formatTrackString(track.artist, track.title);
-      tracklistsBySlug[slug].push(formattedTrack);
+      tracklistsBySlug[slug].push({
+        position: track.position,
+        label: formatTrackString(track.artist, track.title),
+        startTimeSeconds: track.start_time_seconds,
+      });
     }
 
     // Fallback for mixes that have no DB rows (using static TRACKLISTS)
@@ -190,12 +200,29 @@ export const getTracklistsForMixes = cache(
   },
 );
 
-export const getTracklistForMix = cache(async (mix: MixTracklistIdentity) => {
-  if (!mix.slug) {
-    return [];
-  }
+export const getTracklistsForMixes = cache(
+  async (mixes: MixTracklistIdentity[]): Promise<TracklistsBySlug> => {
+    const tracklistsBySlug = await getTracklistEntriesForMixes(mixes);
 
-  const tracklistSiblingMixes = await getTracklistSiblingMixes(mix);
-  const tracklistsBySlug = await getTracklistsForMixes(tracklistSiblingMixes);
-  return tracklistsBySlug[mix.slug] ?? [];
-});
+    return Object.fromEntries(
+      Object.entries(tracklistsBySlug).map(([slug, entries]) => [
+        slug,
+        entries.map((entry) => entry.label),
+      ]),
+    );
+  },
+);
+
+export const getTracklistEntriesForMix = cache(
+  async (mix: MixTracklistIdentity): Promise<TracklistEntry[]> => {
+    if (!mix.slug) {
+      return [];
+    }
+
+    const tracklistSiblingMixes = await getTracklistSiblingMixes(mix);
+    const tracklistsBySlug = await getTracklistEntriesForMixes(
+      tracklistSiblingMixes,
+    );
+    return tracklistsBySlug[mix.slug] ?? [];
+  },
+);

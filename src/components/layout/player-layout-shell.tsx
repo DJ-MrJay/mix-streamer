@@ -11,7 +11,8 @@ import { PersistentVideoPlayerProvider } from "@/components/mix/video-player/per
 import type { MixRecord, TracklistsBySlug } from "@/types/mix";
 
 const shouldHidePlayerBar = (pathname: string) =>
-  pathname.startsWith("/admin") || pathname.startsWith("/videomix");
+  pathname.startsWith("/videomix") ||
+  (pathname.startsWith("/admin") && !pathname.startsWith("/admin/timings"));
 
 export default function PlayerLayoutShell({
   children,
