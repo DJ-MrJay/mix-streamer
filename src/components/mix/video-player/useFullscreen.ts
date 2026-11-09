@@ -1,5 +1,5 @@
 type ScreenOrientationLike = {
-  lock?: (orientation: string) => Promise<unknown> | unknown;
+  lock?: (orientation: OrientationLockType) => Promise<unknown> | unknown;
   unlock?: () => boolean | void | Promise<unknown>;
 };
 
@@ -9,7 +9,7 @@ type ScreenLike = {
 
 export async function lockVideoOrientation(
   screenLike: ScreenLike | null | undefined,
-  orientation: string,
+  orientation: OrientationLockType,
 ): Promise<boolean> {
   const orientationApi = screenLike?.orientation;
   if (!orientationApi || typeof orientationApi.lock !== "function") {
