@@ -2,6 +2,20 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  async redirects() {
+    return [
+      {
+        source: "/admin/timings",
+        destination: "/admin?task=timings",
+        permanent: false,
+      },
+      {
+        source: "/admin/metadata",
+        destination: "/admin?task=metadata",
+        permanent: false,
+      },
+    ];
+  },
   experimental: {
     optimizePackageImports: ["@phosphor-icons/react"],
   },

@@ -30,7 +30,11 @@ export default function AdminLoginPage() {
     }
 
     const nextPath = new URLSearchParams(window.location.search).get("next");
-    router.replace(nextPath?.startsWith("/") ? nextPath : "/admin/metadata");
+    const safeNextPath =
+      nextPath?.startsWith("/") && !nextPath.startsWith("//")
+        ? nextPath
+        : "/admin";
+    router.replace(safeNextPath);
     router.refresh();
   };
 
@@ -38,7 +42,7 @@ export default function AdminLoginPage() {
     <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xl"
+        className="w-full max-w-md space-y-6 rounded-sm border border-border bg-card p-6 shadow-xl"
       >
         <div className="space-y-2">
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
@@ -56,7 +60,7 @@ export default function AdminLoginPage() {
               onChange={(event) => setEmail(event.target.value)}
               autoComplete="email"
               required
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-10 w-full rounded-sm border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
 
@@ -70,7 +74,7 @@ export default function AdminLoginPage() {
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="current-password"
               required
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-10 w-full rounded-sm border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
         </div>
@@ -84,7 +88,7 @@ export default function AdminLoginPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex h-10 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-10 w-full items-center justify-center rounded-sm bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? "Signing in..." : "Sign in"}
         </button>

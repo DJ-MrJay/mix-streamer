@@ -210,5 +210,5 @@ export async function replaceMixTracklistAction(
     timed: String(timedCount),
   });
 
-  redirect(`/admin/timings?${searchParams.toString()}`);
+  redirect(`/admin?task=timings&${searchParams.toString()}`);
 }

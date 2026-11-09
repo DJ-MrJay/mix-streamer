@@ -26,8 +26,8 @@ import {
   type MetadataSyncActionState,
   runDriveFolderImportAction,
   runMetadataBatchSyncAction,
-} from "./actions";
-import SubmitButton from "./submit-button";
+} from "@/app/(player)/admin/metadata-actions";
+import SubmitButton from "@/components/admin/submit-button";
 
 const initialDriveImportActionState: DriveImportActionState = {
   status: "idle",
@@ -67,8 +67,8 @@ export default function MetadataSyncPanel({
 
   return (
     <div className="space-y-6">
-      <Card className="rounded-3xl border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
-        <CardHeader className="space-y-3">
+      <Card className="rounded-sm border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
+        <CardHeader className="space-y-3 rounded-t-sm">
           <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
             <ShieldCheckIcon className="size-4" />
             <span>Admin</span>
@@ -88,14 +88,14 @@ export default function MetadataSyncPanel({
         </CardHeader>
 
         <CardContent className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-4">
-          <div className="rounded-2xl bg-background/50 p-4">
+          <div className="rounded-sm bg-background/50 p-4">
             <p className="font-medium text-foreground">Primary workflow</p>
             <p className="mt-1">
               Import missing Drive files into <code>public.mixes</code>.
             </p>
           </div>
 
-          <div className="rounded-2xl bg-background/50 p-4">
+          <div className="rounded-sm bg-background/50 p-4">
             <p className="font-medium text-foreground">Duplicate safety</p>
             <p className="mt-1">
               Existing rows are skipped by Drive file ID to avoid duplicate
@@ -103,7 +103,7 @@ export default function MetadataSyncPanel({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-background/50 p-4">
+          <div className="rounded-sm bg-background/50 p-4">
             <p className="font-medium text-foreground">Metadata follow-up</p>
             <p className="mt-1">
               Run embedded metadata sync during import or later as a separate
@@ -114,8 +114,8 @@ export default function MetadataSyncPanel({
       </Card>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(22rem,1fr)]">
-        <Card className="rounded-3xl border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
-          <CardHeader className="space-y-2">
+        <Card className="rounded-sm border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
+          <CardHeader className="space-y-2 rounded-t-sm">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
               <FolderPlusIcon className="size-4 text-primary" />
               <span>Import new Drive mixes</span>
@@ -138,6 +138,7 @@ export default function MetadataSyncPanel({
                     name="folderId"
                     defaultValue={defaultFolderId}
                     placeholder="Defaults to GOOGLE_DRIVE_AUDIO_FOLDER_ID"
+                    className="rounded-sm"
                   />
                 </label>
 
@@ -150,12 +151,13 @@ export default function MetadataSyncPanel({
                     name="videoFolderId"
                     defaultValue={defaultVideoFolderId}
                     placeholder="Defaults to GOOGLE_DRIVE_VIDEO_FOLDER_ID"
+                    className="rounded-sm"
                   />
                 </label>
               </div>
 
               <div className="space-y-3">
-                <label className="flex items-center gap-3 rounded-2xl border border-border bg-background/40 px-4 py-3 text-sm text-foreground">
+                <label className="flex items-center gap-3 rounded-sm border border-border bg-background/40 px-4 py-3 text-sm text-foreground">
                   <input
                     type="checkbox"
                     name="publishImported"
@@ -165,7 +167,7 @@ export default function MetadataSyncPanel({
                   <span>Publish imported mixes immediately</span>
                 </label>
 
-                <label className="flex items-center gap-3 rounded-2xl border border-border bg-background/40 px-4 py-3 text-sm text-foreground">
+                <label className="flex items-center gap-3 rounded-sm border border-border bg-background/40 px-4 py-3 text-sm text-foreground">
                   <input
                     type="checkbox"
                     name="syncMetadata"
@@ -187,7 +189,7 @@ export default function MetadataSyncPanel({
                 <Button
                   type="reset"
                   variant="outline"
-                  className="w-full sm:w-auto"
+                  className="w-full rounded-sm sm:w-auto"
                 >
                   Reset form
                 </Button>
@@ -196,7 +198,7 @@ export default function MetadataSyncPanel({
 
             {importState.message ? (
               <div
-                className={`mt-5 rounded-2xl border px-4 py-4 text-sm ${
+                className={`mt-5 rounded-sm border px-4 py-4 text-sm ${
                   importState.status === "error"
                     ? statusStyles.error
                     : statusStyles.success
@@ -214,7 +216,7 @@ export default function MetadataSyncPanel({
 
                     {importState.summary ? (
                       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                        <div className="rounded-2xl bg-background/60 px-3 py-2">
+                        <div className="rounded-sm bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Audio/media folder
                           </p>
@@ -223,7 +225,7 @@ export default function MetadataSyncPanel({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-background/60 px-3 py-2">
+                        <div className="rounded-sm bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Video folder
                           </p>
@@ -232,7 +234,7 @@ export default function MetadataSyncPanel({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-background/60 px-3 py-2">
+                        <div className="rounded-sm bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Folders checked
                           </p>
@@ -241,7 +243,7 @@ export default function MetadataSyncPanel({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-background/60 px-3 py-2">
+                        <div className="rounded-sm bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Files checked
                           </p>
@@ -250,7 +252,7 @@ export default function MetadataSyncPanel({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-background/60 px-3 py-2">
+                        <div className="rounded-sm bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Media files
                           </p>
@@ -259,7 +261,7 @@ export default function MetadataSyncPanel({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-background/60 px-3 py-2">
+                        <div className="rounded-sm bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Audio files
                           </p>
@@ -268,7 +270,7 @@ export default function MetadataSyncPanel({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-background/60 px-3 py-2">
+                        <div className="rounded-sm bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Video files
                           </p>
@@ -277,7 +279,7 @@ export default function MetadataSyncPanel({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-background/60 px-3 py-2">
+                        <div className="rounded-sm bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Inserted
                           </p>
@@ -286,7 +288,7 @@ export default function MetadataSyncPanel({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-background/60 px-3 py-2">
+                        <div className="rounded-sm bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Skipped existing
                           </p>
@@ -295,7 +297,7 @@ export default function MetadataSyncPanel({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-background/60 px-3 py-2">
+                        <div className="rounded-sm bg-background/60 px-3 py-2">
                           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                             Metadata synced
                           </p>
@@ -316,7 +318,7 @@ export default function MetadataSyncPanel({
                           {importState.importedMixes.map((mix) => (
                             <div
                               key={mix.id}
-                              className="rounded-2xl bg-background/60 px-3 py-2 text-sm text-foreground"
+                              className="rounded-sm bg-background/60 px-3 py-2 text-sm text-foreground"
                             >
                               <p className="font-medium">{mix.title}</p>
                               <p className="mt-1 text-xs text-muted-foreground">
@@ -369,8 +371,8 @@ export default function MetadataSyncPanel({
         </Card>
 
         <div className="space-y-6">
-          <Card className="rounded-3xl border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
-            <CardHeader className="space-y-2">
+          <Card className="rounded-sm border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
+            <CardHeader className="space-y-2 rounded-t-sm">
               <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <ArrowsClockwiseIcon className="size-4 text-primary" />
                 <span>Metadata backfill</span>
@@ -395,11 +397,12 @@ export default function MetadataSyncPanel({
                       max="150"
                       defaultValue="25"
                       required
+                      className="rounded-sm"
                     />
                   </label>
                 </div>
 
-                <label className="flex items-center gap-3 rounded-2xl border border-border bg-background/40 px-4 py-3 text-sm text-foreground">
+                <label className="flex items-center gap-3 rounded-sm border border-border bg-background/40 px-4 py-3 text-sm text-foreground">
                   <input
                     type="checkbox"
                     name="publishedOnly"
@@ -417,7 +420,7 @@ export default function MetadataSyncPanel({
                   <Button
                     type="reset"
                     variant="outline"
-                    className="w-full sm:w-auto"
+                    className="w-full rounded-sm sm:w-auto"
                   >
                     Reset form
                   </Button>
@@ -426,7 +429,7 @@ export default function MetadataSyncPanel({
 
               {metadataState.message ? (
                 <div
-                  className={`mt-5 rounded-2xl border px-4 py-4 text-sm ${
+                  className={`mt-5 rounded-sm border px-4 py-4 text-sm ${
                     metadataState.status === "error"
                       ? statusStyles.error
                       : statusStyles.success
@@ -463,8 +466,8 @@ export default function MetadataSyncPanel({
             </CardContent>
           </Card>
 
-          <Card className="rounded-3xl border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
-            <CardHeader className="space-y-2">
+          <Card className="rounded-sm border-border bg-card/80 shadow-[0_24px_48px_rgba(0,0,0,0.18)] backdrop-blur-sm">
+            <CardHeader className="space-y-2 rounded-t-sm">
               <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <CloudArrowDownIcon className="size-4 text-primary" />
                 <span>Importer behavior</span>

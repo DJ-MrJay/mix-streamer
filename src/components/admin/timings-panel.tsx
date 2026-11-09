@@ -1,34 +1,27 @@
 import Link from "next/link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
+import TimingEditor from "@/components/admin/timing-editor";
 import PlayButton from "@/components/mix/play-button";
 import { Button } from "@/components/ui/button";
 import type { PlayerTrack } from "@/hooks/use-player";
-import { requireAdmin } from "@/lib/admin-session";
 import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixHref } from "@/lib/mix-routes";
 import { getTimingEditorMixes, getTimingEditorTracks } from "@/lib/mix-timings";
 import { formatTimestamp } from "@/lib/tracklist-timestamp";
 
-import TimingEditor from "./timing-editor";
-
-export const dynamic = "force-dynamic";
-
 const getSearchParam = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
 
-export default async function TimingAdminPage({
+export default async function TimingsPanel({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Record<string, string | string[] | undefined>;
 }) {
-  await requireAdmin();
-
-  const params = await searchParams;
-  const requestedMixId = getSearchParam(params.mix);
-  const replacedCount = Number(getSearchParam(params.replaced) ?? 0);
-  const timedCount = Number(getSearchParam(params.timed) ?? 0);
-  const version = getSearchParam(params.v) ?? "";
+  const requestedMixId = getSearchParam(searchParams.mix);
+  const replacedCount = Number(getSearchParam(searchParams.replaced) ?? 0);
+  const timedCount = Number(getSearchParam(searchParams.timed) ?? 0);
+  const version = getSearchParam(searchParams.v) ?? "";
   const mixes = await getTimingEditorMixes();
   const selectedMix =
     mixes.find((mix) => mix.id === requestedMixId) ?? mixes[0] ?? null;
@@ -55,32 +48,20 @@ export default async function TimingAdminPage({
     .join("|");
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="text-xs font-medium tracking-[0.24em] text-muted-foreground uppercase">
-            Admin
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-            Track timings
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Add start times so listeners can jump to any track from the mix
-            page.
-          </p>
-        </div>
-        <Link
-          href="/admin/metadata"
-          className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          Metadata tools
-        </Link>
+    <section className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">
+          Track timings
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Add start times so listeners can jump to any track from the mix page.
+        </p>
       </div>
 
       {replacedCount > 0 ? (
         <p
           role="status"
-          className="rounded-lg border border-border bg-card/80 px-3 py-2 text-sm text-foreground"
+          className="rounded-sm border border-border bg-card/80 px-3 py-2 text-sm text-foreground"
         >
           Tracklist replaced with {replacedCount} track
           {replacedCount === 1 ? "" : "s"} ({timedCount} with start time
@@ -95,6 +76,7 @@ export default async function TimingAdminPage({
       ) : (
         <>
           <form method="get" className="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="task" value="timings" />
             <label htmlFor="mix" className="sr-only">
               Choose a mix
             </label>
@@ -104,7 +86,7 @@ export default async function TimingAdminPage({
                 id="mix"
                 name="mix"
                 defaultValue={selectedMix.id}
-                className="h-9 w-full appearance-none rounded-lg border border-border bg-background px-3 pr-9 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="h-9 w-full appearance-none rounded-sm border border-border bg-background px-3 pr-9 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 {mixes.map((mix) => (
                   <option key={mix.id} value={mix.id}>
@@ -119,12 +101,12 @@ export default async function TimingAdminPage({
                 className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
               />
             </div>
-            <Button type="submit" variant="outline">
+            <Button type="submit" variant="outline" className="rounded-sm">
               Open mix
             </Button>
           </form>
 
-          <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/80 p-4">
+          <section className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card/80 p-4">
             <PlayButton mix={playerTrack} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-foreground">
@@ -155,6 +137,6 @@ export default async function TimingAdminPage({
           />
         </>
       )}
-    </div>
+    </section>
   );
 }

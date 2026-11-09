@@ -18,7 +18,7 @@ import {
   replaceMixTracklistAction,
   saveMixTrackTimingsAction,
   type TimingActionState,
-} from "./actions";
+} from "@/app/(player)/admin/timings-actions";
 
 type TimingRow = Pick<
   MixTrackRecord,
@@ -44,7 +44,11 @@ function PendingButton({
   const { pending } = useFormStatus();
 
   return (
-    <Button type="submit" disabled={pending || disabled} className={className}>
+    <Button
+      type="submit"
+      disabled={pending || disabled}
+      className={`rounded-sm ${className ?? ""}`}
+    >
       {pending ? pendingText : idleText}
     </Button>
   );
@@ -120,7 +124,7 @@ export default function TimingEditor({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-border bg-card/80 p-4 sm:p-6">
+      <section className="rounded-sm border border-border bg-card/80 p-4 sm:p-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold text-foreground">
@@ -155,7 +159,7 @@ export default function TimingEditor({
               return (
                 <li
                   key={track.position}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border/60 p-2"
+                  className="flex flex-wrap items-center gap-2 rounded-sm border border-border/60 p-2"
                 >
                   <span className="w-8 text-xs text-muted-foreground/70 tabular-nums">
                     {track.position}.
@@ -243,7 +247,7 @@ export default function TimingEditor({
         </form>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card/80 p-4 sm:p-6">
+      <section className="rounded-sm border border-border bg-card/80 p-4 sm:p-6">
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-foreground">
             Paste a timestamped tracklist
@@ -286,7 +290,7 @@ export default function TimingEditor({
             placeholder={
               "00:00 Artist - Title\n04:12 Artist - Title\n08:37 Artist - Title"
             }
-            className="w-full rounded-lg border border-border bg-background p-3 font-mono text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="w-full rounded-sm border border-border bg-background p-3 font-mono text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           />
           <PendingButton
             idleText="Replace tracklist"

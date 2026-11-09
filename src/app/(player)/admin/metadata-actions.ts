@@ -82,7 +82,7 @@ export async function runDriveFolderImportAction(
     });
 
     revalidatePath("/");
-    revalidatePath("/admin/metadata");
+    revalidatePath("/admin");
 
     const insertedCount = result.insertedMixes.length;
     const metadataFailureCount = result.metadataFailed.length;
@@ -155,7 +155,7 @@ export async function runMetadataBatchSyncAction(
     });
 
     revalidatePath("/");
-    revalidatePath("/admin/metadata");
+    revalidatePath("/admin");
 
     const failures = results
       .filter((result) => result.status === "failed")

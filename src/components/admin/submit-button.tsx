@@ -19,7 +19,7 @@ export default function SubmitButton({
     <Button
       type="submit"
       disabled={pending}
-      className={className ?? "w-full sm:w-auto"}
+      className={className ?? "w-full rounded-sm sm:w-auto"}
     >
       {pending ? pendingText : idleText}
     </Button>
