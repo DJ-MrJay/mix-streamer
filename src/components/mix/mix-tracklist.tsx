@@ -1,7 +1,6 @@
 "use client";
 
-import { SpeakerSimpleHighIcon } from "@phosphor-icons/react";
-
+import SoundBars from "@/components/mix/sound-bars";
 import {
   Tooltip,
   TooltipContent,
@@ -22,6 +21,8 @@ export default function MixTracklist({
 }) {
   const currentTrackId = usePlayer((state) => state.currentTrack?.id ?? null);
   const currentTime = usePlayer((state) => state.currentTime);
+  const isPlaying = usePlayer((state) => state.isPlaying);
+  const isLoading = usePlayer((state) => state.isLoading);
   const playFromTrack = usePlayer((state) => state.playFromTrack);
   const isCurrentMix = currentTrackId === track.id;
   const activeIndex = isCurrentMix
@@ -48,7 +49,7 @@ export default function MixTracklist({
               }`}
             >
               {isActive ? (
-                <SpeakerSimpleHighIcon aria-hidden="true" className="size-4" />
+                <SoundBars isPlaying={isPlaying && !isLoading} />
               ) : (
                 `${entry.position}.`
               )}

@@ -23,14 +23,15 @@ type TracklistQueryResult = {
   data: MixTracklistRow[] | null;
   error: TracklistQueryError;
 };
-type TracklistOrderBuilder = PromiseLike<TracklistQueryResult> & {
+type TracklistQueryBuilder = PromiseLike<TracklistQueryResult> & {
   order: (
-    column: "position",
+    column: "mix_id" | "position",
     options: { ascending: boolean },
-  ) => PromiseLike<TracklistQueryResult>;
+  ) => TracklistQueryBuilder;
+  range: (from: number, to: number) => PromiseLike<TracklistQueryResult>;
 };
 type TracklistFilterBuilder = {
-  in: (column: "mix_id", values: string[]) => TracklistOrderBuilder;
+  in: (column: "mix_id", values: string[]) => TracklistQueryBuilder;
 };
 type MixTracksTableClient = {
   select: (
@@ -136,6 +137,38 @@ const formatTrackString = (artist: string | null, title: string): string => {
   return trimmedArtist ? `${trimmedArtist} - ${trimmedTitle}` : trimmedTitle;
 };
 
+const TRACKLIST_PAGE_SIZE = 1000;
+
+const fetchTracklistRows = async (
+  mixTracksTable: MixTracksTableClient,
+  mixIds: string[],
+): Promise<TracklistQueryResult> => {
+  const rows: MixTracklistRow[] = [];
+
+  // PostgREST caps responses at 1000 rows by default, which truncated
+  // tracklists past position ~11 when fetching every mix at once.
+  for (let from = 0; ; from += TRACKLIST_PAGE_SIZE) {
+    const { data, error } = await mixTracksTable
+      .select("mix_id, position, title, artist, start_time_seconds")
+      .in("mix_id", mixIds)
+      .order("mix_id", { ascending: true })
+      .order("position", { ascending: true })
+      .range(from, from + TRACKLIST_PAGE_SIZE - 1);
+
+    if (error) {
+      return { data: null, error };
+    }
+
+    rows.push(...(data ?? []));
+
+    if (!data || data.length < TRACKLIST_PAGE_SIZE) {
+      break;
+    }
+  }
+
+  return { data: rows, error: null };
+};
+
 export const getTracklistEntriesForMixes = cache(
   async (mixes: MixTracklistIdentity[]): Promise<TracklistEntriesBySlug> => {
     if (!mixes.length) {
@@ -153,10 +186,7 @@ export const getTracklistEntriesForMixes = cache(
     const mixTracksTable = getSupabase().from(
       "mix_tracks",
     ) as unknown as MixTracksTableClient;
-    const { data, error } = await mixTracksTable
-      .select("mix_id, position, title, artist, start_time_seconds")
-      .in("mix_id", mixIds)
-      .order("position", { ascending: true });
+    const { data, error } = await fetchTracklistRows(mixTracksTable, mixIds);
 
     if (error) {
       if (!isMissingMixTracksTableError(error)) {
