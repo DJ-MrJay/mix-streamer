@@ -9,6 +9,7 @@ import {
   getTimingEditorTracks,
   replaceMixTracklist,
   saveMixTrackTimings,
+  type TimingEditorMix,
   type TimingEditorTrack,
   type TimingUpdate,
 } from "@/lib/mix-timings";
@@ -19,10 +20,29 @@ export type TimingActionState = {
   message: string | null;
 };
 
+export type TimingMixPayload = {
+  mix: TimingEditorMix;
+  tracks: TimingEditorTrack[];
+};
+
 const errorState = (message: string): TimingActionState => ({
   status: "error",
   message,
 });
+
+export async function loadTimingMixAction(
+  mixId: string,
+): Promise<TimingMixPayload> {
+  await requireAdmin();
+
+  const mix = await getTimingEditorMix(mixId);
+
+  if (!mix) {
+    throw new Error("Mix not found.");
+  }
+
+  return { mix, tracks: await getTimingEditorTracks(mixId) };
+}
 
 const getMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;

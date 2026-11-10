@@ -115,6 +115,9 @@ export default function TimingEditor({
     };
   });
   const hasInvalidRows = parsedRows.some((row) => row.isInvalid);
+  const hasEnteredTimings = Object.values(values).some(
+    (value) => value.trim().length > 0,
+  );
   const rowsPayload = JSON.stringify(
     parsedRows.map(({ position, startTimeSeconds }) => ({
       position,
@@ -208,7 +211,7 @@ export default function TimingEditor({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="rounded-sm"
+                    className="brand-outline-button rounded-sm"
                     disabled={!isCurrentMix}
                     onClick={() => {
                       const nextValue = formatTimestamp(currentTime);
@@ -232,6 +235,15 @@ export default function TimingEditor({
               pendingText="Saving…"
               disabled={hasInvalidRows || !tracks.length}
             />
+            <Button
+              type="button"
+              variant="ghost"
+              className="rounded-sm text-muted-foreground"
+              disabled={!hasEnteredTimings}
+              onClick={() => setValues({})}
+            >
+              Clear timings
+            </Button>
             {!tracks.length ? (
               <p className="text-xs text-muted-foreground">
                 Paste a tracklist below to get started.

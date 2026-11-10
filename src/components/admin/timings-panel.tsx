@@ -1,14 +1,5 @@
-import Link from "next/link";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
-
-import TimingEditor from "@/components/admin/timing-editor";
-import PlayButton from "@/components/mix/play-button";
-import { Button } from "@/components/ui/button";
-import type { PlayerTrack } from "@/hooks/use-player";
-import { getDisplayTrackInfo } from "@/lib/mix-display";
-import { getMixHref } from "@/lib/mix-routes";
+import TimingsWorkspace from "@/components/admin/timings-workspace";
 import { getTimingEditorMixes, getTimingEditorTracks } from "@/lib/mix-timings";
-import { formatTimestamp } from "@/lib/tracklist-timestamp";
 
 const getSearchParam = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
@@ -21,31 +12,18 @@ export default async function TimingsPanel({
   const requestedMixId = getSearchParam(searchParams.mix);
   const replacedCount = Number(getSearchParam(searchParams.replaced) ?? 0);
   const timedCount = Number(getSearchParam(searchParams.timed) ?? 0);
-  const version = getSearchParam(searchParams.v) ?? "";
   const mixes = await getTimingEditorMixes();
   const selectedMix =
     mixes.find((mix) => mix.id === requestedMixId) ?? mixes[0] ?? null;
   const tracks = selectedMix ? await getTimingEditorTracks(selectedMix.id) : [];
-  const trackInfo = selectedMix ? getDisplayTrackInfo(selectedMix) : null;
-  const playerTrack: PlayerTrack | null =
-    selectedMix && trackInfo
-      ? {
-          id: selectedMix.id,
-          title: trackInfo.title,
-          drive_file_id: selectedMix.drive_file_id,
-          slug: selectedMix.slug,
-          media_type: selectedMix.media_type ?? "audio",
-          cover_image_url: selectedMix.cover_image_url ?? undefined,
-          artist: trackInfo.artist,
-          album: selectedMix.album,
-          genre: selectedMix.genre,
-          year: selectedMix.year,
-        }
-      : null;
-  const publicHref = selectedMix ? getMixHref(selectedMix) : null;
   const tracklistSignature = tracks
     .map((track) => `${track.position}:${track.title}:${track.artist ?? ""}`)
     .join("|");
+  // The workspace keeps the open mix in client state, so remount it when the
+  // server data changes (e.g. after the paste-tracklist redirect).
+  const workspaceKey = selectedMix
+    ? `${selectedMix.id}:${tracklistSignature}:${replacedCount}`
+    : "";
 
   return (
     <section className="flex flex-col gap-4">
@@ -60,84 +38,20 @@ export default async function TimingsPanel({
         </p>
       </div>
 
-      {replacedCount > 0 ? (
-        <p
-          role="status"
-          className="rounded-sm border border-border bg-card/80 px-3 py-2 text-sm text-foreground"
-        >
-          Tracklist replaced with {replacedCount} track
-          {replacedCount === 1 ? "" : "s"} ({timedCount} with start time
-          {timedCount === 1 ? "" : "s"}).
-        </p>
-      ) : null}
-
-      {!mixes.length || !selectedMix || !playerTrack ? (
+      {!mixes.length || !selectedMix ? (
         <p className="text-sm text-muted-foreground">
           No mixes found. Import mixes from the metadata tools first.
         </p>
       ) : (
-        <>
-          <form method="get" className="flex flex-wrap items-center gap-2">
-            <input type="hidden" name="task" value="timings" />
-            <label htmlFor="mix" className="sr-only">
-              Choose a mix
-            </label>
-            <div className="relative min-w-0 flex-1 sm:max-w-xl">
-              <select
-                key={selectedMix.id}
-                id="mix"
-                name="mix"
-                defaultValue={selectedMix.id}
-                className="h-9 w-full appearance-none rounded-sm border border-border bg-background px-3 pr-9 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                {mixes.map((mix) => (
-                  <option key={mix.id} value={mix.id}>
-                    {mix.title} (
-                    {mix.media_type === "video" ? "Video" : "Audio"}
-                    {mix.published ? "" : ", unpublished"})
-                  </option>
-                ))}
-              </select>
-              <CaretDownIcon
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-            </div>
-            <Button type="submit" variant="outline" className="rounded-sm">
-              Open mix
-            </Button>
-          </form>
-
-          <section className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card/80 p-4">
-            <PlayButton mix={playerTrack} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">
-                {selectedMix.title}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {selectedMix.published ? "Published" : "Unpublished"}
-                {selectedMix.duration
-                  ? ` • ${formatTimestamp(selectedMix.duration)}`
-                  : ""}
-              </p>
-            </div>
-            {publicHref ? (
-              <Link
-                href={publicHref}
-                className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                View mix
-              </Link>
-            ) : null}
-          </section>
-
-          <TimingEditor
-            key={`${selectedMix.id}:${version}:${tracklistSignature}`}
-            mixId={selectedMix.id}
-            mixTitle={selectedMix.title}
-            tracks={tracks}
-          />
-        </>
+        <TimingsWorkspace
+          key={workspaceKey}
+          mixes={mixes}
+          initialMix={selectedMix}
+          initialTracks={tracks}
+          initialNotice={
+            replacedCount > 0 ? { replacedCount, timedCount } : null
+          }
+        />
       )}
     </section>
   );

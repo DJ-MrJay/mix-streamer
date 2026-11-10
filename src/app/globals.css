@@ -251,6 +251,18 @@
   }
 }
 
+.brand-outline-button {
+  border-color: color-mix(in oklab, var(--my-light-blue) 60%, transparent);
+  background-color: color-mix(in oklab, var(--my-light-blue) 10%, transparent);
+  color: var(--my-light-blue);
+}
+
+.brand-outline-button:hover:not(:disabled) {
+  border-color: var(--my-light-blue);
+  background-color: color-mix(in oklab, var(--my-light-blue) 20%, transparent);
+  color: var(--my-light-blue);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-shimmer {
     animation: none;

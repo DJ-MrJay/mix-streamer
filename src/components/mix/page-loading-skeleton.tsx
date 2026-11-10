@@ -196,22 +196,83 @@ export function AdminPageLoadingSkeleton() {
     >
       <header>
         <Skeleton className="h-3 w-16 rounded-sm" />
-        <Skeleton className="mt-2 h-7 w-40 rounded-sm" />
+        <Skeleton className="mt-2 h-8 w-40 rounded-sm" />
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <div className="flex gap-2 lg:flex-col">
-          <Skeleton className="h-9 w-32 shrink-0 rounded-sm lg:h-14 lg:w-full" />
-          <Skeleton className="h-9 w-32 shrink-0 rounded-sm lg:h-14 lg:w-full" />
+        <div className="flex gap-2 pb-1 lg:flex-col lg:pb-0">
+          <Skeleton className="h-[38px] w-32 shrink-0 rounded-sm lg:h-[58px] lg:w-full" />
+          <Skeleton className="h-[38px] w-32 shrink-0 rounded-sm lg:h-[58px] lg:w-full" />
         </div>
 
-        <div className="min-w-0 space-y-4">
-          <Skeleton className="h-6 w-40 rounded-sm" />
-          <Skeleton className="h-4 w-full max-w-2xl rounded-sm" />
-          <Skeleton className="h-9 w-full max-w-xl rounded-sm" />
-          <Skeleton className="h-16 w-full rounded-sm" />
-          <Skeleton className="h-64 w-full rounded-sm" />
-        </div>
+        <section className="min-w-0 space-y-4">
+          <div>
+            <Skeleton className="h-7 w-40 rounded-sm" />
+            <Skeleton className="mt-2 h-4 w-full max-w-2xl rounded-sm" />
+            <Skeleton className="mt-1.5 h-4 w-4/5 max-w-xl rounded-sm" />
+            <Skeleton className="mt-1.5 h-4 w-3/5 max-w-lg rounded-sm sm:hidden" />
+            <Skeleton className="mt-1.5 h-4 w-1/2 max-w-md rounded-sm sm:hidden" />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-9 min-w-0 flex-1 rounded-sm sm:max-w-xl" />
+            <Skeleton className="h-8 w-28 rounded-sm" />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card/80 p-4">
+            <Skeleton className="size-9 shrink-0 rounded-sm sm:w-24" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <Skeleton className="h-3.5 w-48 max-w-full rounded-sm" />
+              <Skeleton className="h-3 w-32 rounded-sm" />
+            </div>
+            <Skeleton className="h-5 w-14 rounded-sm" />
+          </div>
+
+          <div className="space-y-6">
+            <div className="rounded-sm border border-border bg-card/80 p-4 sm:p-6">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                <div className="space-y-1.5">
+                  <Skeleton className="h-7 w-32 rounded-sm" />
+                  <Skeleton className="h-3.5 w-64 max-w-full rounded-sm" />
+                  <Skeleton className="h-3.5 w-56 max-w-full rounded-sm" />
+                  <Skeleton className="h-3 w-40 max-w-full rounded-sm" />
+                </div>
+                <Skeleton className="h-3 w-10 rounded-sm" />
+              </div>
+              <div className="max-h-[60vh] space-y-2 overflow-hidden pr-1">
+                {[0, 1, 2, 3].map((row) => (
+                  <div
+                    key={row}
+                    className="flex flex-wrap items-center gap-2 rounded-sm border border-border/60 p-2"
+                  >
+                    <Skeleton className="h-3 w-5 rounded-sm" />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <Skeleton className="h-3.5 w-40 max-w-full rounded-sm" />
+                      <Skeleton className="h-3 w-28 max-w-full rounded-sm" />
+                    </div>
+                    <Skeleton className="h-9 w-24 rounded-sm" />
+                    <Skeleton className="h-8 w-24 rounded-sm" />
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Skeleton className="h-8 w-28 rounded-sm" />
+                <Skeleton className="h-8 w-24 rounded-sm" />
+              </div>
+            </div>
+
+            <div className="rounded-sm border border-border bg-card/80 p-4 sm:p-6">
+              <div className="mb-4 space-y-1.5">
+                <Skeleton className="h-7 w-56 rounded-sm" />
+                <Skeleton className="h-3.5 w-full max-w-2xl rounded-sm" />
+                <Skeleton className="h-3.5 w-3/4 max-w-xl rounded-sm" />
+                <Skeleton className="h-3.5 w-1/2 max-w-md rounded-sm sm:hidden" />
+              </div>
+              <Skeleton className="h-56 w-full rounded-sm" />
+              <Skeleton className="mt-3 h-8 w-full rounded-sm sm:w-32" />
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

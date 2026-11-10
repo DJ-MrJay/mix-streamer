@@ -202,7 +202,7 @@ export function PlayerControls({
               style={{ width: `${buffered}%` }}
             />
             <div
-              className="absolute inset-y-0 left-0 rounded-full bg-[var(--my-light-blue)]"
+              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-my-dark-blue to-my-light-blue"
               style={{ width: `${progress}%` }}
             />
             <div
