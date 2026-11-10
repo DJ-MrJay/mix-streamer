@@ -22,8 +22,10 @@ import {
   VIDEO_PIP_REQUEST_FAILED_EVENT,
   VIDEO_PIP_STATE_CHANGED_EVENT,
   VIDEO_PLAYBACK_STARTED_EVENT,
+  VIDEO_SEEK_REQUEST_EVENT,
   type VideoPictureInPictureChangedDetail,
   type VideoPlaybackStartedDetail,
+  type VideoSeekRequestDetail,
 } from "@/lib/playback-coordination";
 import { cn } from "@/lib/utils";
 
@@ -109,6 +111,7 @@ export function VideoPlayer({
   const autoPlayAttemptedRef = useRef(false);
   const isPlaySessionActiveRef = useRef(false);
   const pendingPlayRef = useRef(autoPlay);
+  const pendingSeekRef = useRef<number | null>(null);
   const isSurfaceVisibleRef = useRef(isSurfaceVisible);
   const navigationPendingRef = useRef(false);
   const pipStateRef = useRef(false);
@@ -155,6 +158,7 @@ export function VideoPlayer({
     autoPlayAttemptedRef.current = false;
     isPlaySessionActiveRef.current = false;
     pendingPlayRef.current = autoPlay;
+    pendingSeekRef.current = null;
   }, [src, autoPlay]);
 
   const startPlayback = useCallback(async () => {
@@ -258,6 +262,39 @@ export function VideoPlayer({
     if (video) syncState(video);
   }, [isSurfaceVisible, syncState]);
 
+  useEffect(() => {
+    const handleSeekRequest = (event: Event) => {
+      const seconds = (event as CustomEvent<VideoSeekRequestDetail>).detail
+        ?.seconds;
+      if (!Number.isFinite(seconds)) return;
+
+      pendingPlayRef.current = true;
+      pendingSeekRef.current = seconds;
+
+      const video = videoRef.current;
+      if (!video) {
+        setIsActive(true);
+        return;
+      }
+
+      if (
+        video.readyState >= HTMLMediaElement.HAVE_METADATA &&
+        Number.isFinite(video.duration) &&
+        video.duration > 0
+      ) {
+        video.currentTime = Math.min(Math.max(0, seconds), video.duration);
+        pendingSeekRef.current = null;
+        syncState(video);
+      }
+
+      void startPlayback();
+    };
+
+    window.addEventListener(VIDEO_SEEK_REQUEST_EVENT, handleSeekRequest);
+    return () =>
+      window.removeEventListener(VIDEO_SEEK_REQUEST_EVENT, handleSeekRequest);
+  }, [startPlayback, syncState]);
+
   useEffect(
     () => () => {
       if (navigationPendingTimerRef.current) {
@@ -327,6 +364,15 @@ export function VideoPlayer({
       if (!hasAppliedResumeRef.current) {
         applyResumePosition(video, resumeTime);
         hasAppliedResumeRef.current = true;
+      }
+
+      if (pendingSeekRef.current !== null) {
+        const target = pendingSeekRef.current;
+        const media = videoRef.current;
+        pendingSeekRef.current = null;
+        if (media && Number.isFinite(media.duration) && media.duration > 0) {
+          media.currentTime = Math.min(Math.max(0, target), media.duration);
+        }
       }
 
       syncState(video);

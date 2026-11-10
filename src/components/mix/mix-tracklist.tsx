@@ -7,23 +7,38 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { usePlayer, type PlayerTrack } from "@/hooks/use-player";
+import {
+  VIDEO_SEEK_REQUEST_EVENT,
+  type VideoSeekRequestDetail,
+} from "@/lib/playback-coordination";
 import { formatTimestamp } from "@/lib/tracklist-timestamp";
 import type { TracklistEntry } from "@/types/mix";
 
 export default function MixTracklist({
   track,
   entries,
-  enableJump,
 }: {
   track: PlayerTrack;
   entries: TracklistEntry[];
-  enableJump: boolean;
 }) {
   const currentTrackId = usePlayer((state) => state.currentTrack?.id ?? null);
   const currentTime = usePlayer((state) => state.currentTime);
   const isPlaying = usePlayer((state) => state.isPlaying);
   const isLoading = usePlayer((state) => state.isLoading);
   const playFromTrack = usePlayer((state) => state.playFromTrack);
+  const isVideo = track.media_type === "video";
+  const jumpToTrack = (seconds: number) => {
+    if (isVideo) {
+      window.dispatchEvent(
+        new CustomEvent<VideoSeekRequestDetail>(VIDEO_SEEK_REQUEST_EVENT, {
+          detail: { seconds },
+        }),
+      );
+      return;
+    }
+
+    void playFromTrack(track, seconds);
+  };
   const isCurrentMix = currentTrackId === track.id;
   const activeIndex = isCurrentMix
     ? entries.reduce(
@@ -63,12 +78,12 @@ export default function MixTracklist({
             key={`${entry.position}-${entry.label}`}
             className="break-inside-avoid"
           >
-            {enableJump && startTimeSeconds !== null ? (
+            {startTimeSeconds !== null ? (
               <Tooltip delayDuration={1000}>
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    onClick={() => void playFromTrack(track, startTimeSeconds)}
+                    onClick={() => jumpToTrack(startTimeSeconds)}
                     aria-label={`Play ${entry.label} at ${formatTimestamp(
                       startTimeSeconds,
                     )}`}

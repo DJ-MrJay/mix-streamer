@@ -3,6 +3,12 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import {
+  getTracklistShareKey,
+  hasTrackTimings,
+  inheritTrackTimings,
+  type PositionedTiming,
+} from "@/lib/tracklist-timings";
 import type { ParsedTracklistRow } from "@/lib/tracklist-timestamp";
 import type { MixGenre, MixMediaType, MixTrackRecord } from "@/types/mix";
 
@@ -72,9 +78,7 @@ export const getTimingEditorMix = async (
   return (data as TimingEditorMix | null) ?? null;
 };
 
-export const getTimingEditorTracks = async (
-  mixId: string,
-): Promise<TimingEditorTrack[]> => {
+const fetchMixTracks = async (mixId: string): Promise<TimingEditorTrack[]> => {
   const { data, error } = await getAdmin()
     .from("mix_tracks")
     .select("position, title, artist, start_time_seconds")
@@ -89,24 +93,104 @@ export const getTimingEditorTracks = async (
   return (data ?? []) as TimingEditorTrack[];
 };
 
-export const saveMixTrackTimings = async (
+const toPositionedTiming = ({
+  position,
+  start_time_seconds,
+}: TimingEditorTrack): PositionedTiming => ({
+  position,
+  startTimeSeconds: start_time_seconds,
+});
+
+const getSiblingTracklists = async (
   mixId: string,
-  updates: TimingUpdate[],
-) => {
-  const admin = getAdmin();
-  const results = await Promise.all(
-    updates.map(({ position, startTimeSeconds }) =>
-      admin
-        .from("mix_tracks")
-        .update({ start_time_seconds: startTimeSeconds })
-        .eq("mix_id", mixId)
-        .eq("position", position),
+): Promise<TimingEditorTrack[][]> => {
+  const mix = await getTimingEditorMix(mixId);
+  const shareKey = mix ? getTracklistShareKey(mix) : "";
+
+  if (!shareKey) {
+    return [];
+  }
+
+  const siblingMixes = (await getTimingEditorMixes()).filter(
+    (candidate) =>
+      candidate.id !== mixId && getTracklistShareKey(candidate) === shareKey,
+  );
+
+  return Promise.all(siblingMixes.map(({ id }) => fetchMixTracks(id)));
+};
+
+export const getTimingEditorTracks = async (
+  mixId: string,
+): Promise<TimingEditorTrack[]> => {
+  const tracks = await fetchMixTracks(mixId);
+
+  if (tracks.length && hasTrackTimings(tracks.map(toPositionedTiming))) {
+    return tracks;
+  }
+
+  const siblingTracklists = await getSiblingTracklists(mixId);
+
+  if (!tracks.length) {
+    // The public page shares a sibling's tracklist when this version has no
+    // rows of its own, so the editor starts from the same rows.
+    return (
+      siblingTracklists.find(
+        (siblingTracks) =>
+          siblingTracks.length &&
+          hasTrackTimings(siblingTracks.map(toPositionedTiming)),
+      ) ??
+      siblingTracklists.find((siblingTracks) => siblingTracks.length) ??
+      []
+    );
+  }
+
+  const inheritedTimings = inheritTrackTimings(
+    tracks.map(toPositionedTiming),
+    siblingTracklists.map((siblingTracks) =>
+      siblingTracks.map(toPositionedTiming),
     ),
   );
-  const failure = results.find((result) => result.error);
+  const startTimesByPosition = new Map(
+    inheritedTimings.map(({ position, startTimeSeconds }) => [
+      position,
+      startTimeSeconds,
+    ]),
+  );
 
-  if (failure?.error) {
-    throw new Error(failure.error.message);
+  return tracks.map((track) => ({
+    ...track,
+    start_time_seconds:
+      startTimesByPosition.get(track.position) ?? track.start_time_seconds,
+  }));
+};
+
+export const saveMixTrackTimings = async (
+  mixId: string,
+  tracks: TimingEditorTrack[],
+  updates: TimingUpdate[],
+) => {
+  const startTimesByPosition = new Map(
+    updates.map(({ position, startTimeSeconds }) => [
+      position,
+      startTimeSeconds,
+    ]),
+  );
+  const admin = getAdmin();
+  // Upsert so a version that only borrowed a sibling's tracklist gets its own
+  // rows (and therefore its own timings) on the first save.
+  const { error } = await admin.from("mix_tracks").upsert(
+    tracks.map((track) => ({
+      mix_id: mixId,
+      position: track.position,
+      title: track.title,
+      artist: track.artist,
+      start_time_seconds: startTimesByPosition.get(track.position) ?? null,
+    })),
+    { onConflict: "mix_id,position" },
+  );
+
+  if (error) {
+    throw new Error(error.message);
   }
 };
 

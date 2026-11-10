@@ -55,6 +55,8 @@ export default async function TimingsPanel({
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Add start times so listeners can jump to any track from the mix page.
+          The audio and video versions share track times until one version gets
+          its own; saving attaches the times to the selected version.
         </p>
       </div>
 

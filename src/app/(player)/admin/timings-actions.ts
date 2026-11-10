@@ -139,7 +139,7 @@ export async function saveMixTrackTimingsAction(
   }
 
   try {
-    await saveMixTrackTimings(mixId, updates);
+    await saveMixTrackTimings(mixId, tracks, updates);
   } catch (saveError) {
     return errorState(getMessage(saveError, "Failed to save timings."));
   }

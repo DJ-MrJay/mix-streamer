@@ -13,8 +13,14 @@ export const VIDEO_PIP_STATE_CHANGED_EVENT =
 export const VIDEO_PIP_REQUEST_FAILED_EVENT =
   "mix-streamer:video-pip-request-failed";
 
+export const VIDEO_SEEK_REQUEST_EVENT = "mix-streamer:video-seek-request";
+
 export type VideoPlaybackStartedDetail = {
   sourceId: string;
+};
+
+export type VideoSeekRequestDetail = {
+  seconds: number;
 };
 
 export type VideoPictureInPictureChangedDetail = {

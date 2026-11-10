@@ -339,11 +339,7 @@ export default async function MixDetailPage({
 
                   <AccordionContent className="pt-4">
                     {tracklist.length ? (
-                      <MixTracklist
-                        track={playerTrack}
-                        entries={tracklist}
-                        enableJump={!isVideo}
-                      />
+                      <MixTracklist track={playerTrack} entries={tracklist} />
                     ) : (
                       <div className="p-4 text-sm text-muted-foreground">
                         Tracklist will be added soon

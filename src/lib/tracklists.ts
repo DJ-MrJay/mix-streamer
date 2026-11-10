@@ -3,9 +3,13 @@ import "server-only";
 import { cache } from "react";
 
 import { TRACKLISTS } from "@/data/tracklists";
-import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixes } from "@/lib/mixes";
 import { getSupabase } from "@/lib/supabase";
+import {
+  getTracklistShareKey,
+  hasTrackTimings,
+  inheritTrackTimings,
+} from "@/lib/tracklist-timings";
 import type {
   MixRecord,
   MixTrackRecord,
@@ -39,11 +43,6 @@ type MixTracksTableClient = {
   ) => TracklistFilterBuilder;
 };
 type TracklistEntriesBySlug = Record<string, TracklistEntry[]>;
-
-const collapseWhitespace = (value: string) => value.replace(/\s+/g, " ").trim();
-
-const getTracklistShareKey = (mix: MixTracklistIdentity) =>
-  collapseWhitespace(getDisplayTrackInfo(mix).title).toLowerCase();
 
 const isMissingMixTracksTableError = (error: {
   code?: string;
@@ -108,6 +107,36 @@ const shareTracklistsByTitle = (
       }
 
       tracklistsBySlug[mix.slug] = [...sharedTracklist];
+    }
+  }
+
+  // Versions of the same mix share timings until one version has its own set.
+  for (const titleMixes of mixesByTitle.values()) {
+    const timedTracklists: TracklistEntry[][] = [];
+
+    for (const mix of titleMixes) {
+      const entries = mix.slug ? tracklistsBySlug[mix.slug] : undefined;
+
+      if (entries?.length && hasTrackTimings(entries)) {
+        timedTracklists.push(entries);
+      }
+    }
+
+    if (!timedTracklists.length) {
+      continue;
+    }
+
+    for (const mix of titleMixes) {
+      const entries = mix.slug ? tracklistsBySlug[mix.slug] : undefined;
+
+      if (!mix.slug || !entries?.length || hasTrackTimings(entries)) {
+        continue;
+      }
+
+      tracklistsBySlug[mix.slug] = inheritTrackTimings(
+        entries,
+        timedTracklists,
+      );
     }
   }
 
