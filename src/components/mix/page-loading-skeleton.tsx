@@ -2,6 +2,10 @@ import MixCardPlaceholder from "@/components/mix/mix-card-placeholder";
 import Skeleton from "@/components/ui/skeleton";
 import type { MixMediaType } from "@/types/mix";
 
+function BackButtonSkeleton() {
+  return <Skeleton className="h-5 w-5 rounded-sm sm:w-16" />;
+}
+
 function SkeletonGrid({
   mediaType = "audio",
   count = 5,
@@ -23,8 +27,12 @@ function SkeletonGrid({
 export function HomePageLoadingSkeleton() {
   return (
     <div aria-label="Loading home page" aria-busy="true">
-      <section className="relative flex min-h-dvh items-end border-b border-border">
+      <section className="relative flex min-h-dvh items-end">
         <div className="absolute inset-0 bg-card/40" aria-hidden="true" />
+        <div
+          className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-transparent"
+          aria-hidden="true"
+        />
         <div className="relative mx-auto w-full max-w-7xl px-4 pt-8 pb-10 md:pb-12">
           <Skeleton className="mb-3 h-4 w-28 rounded-sm" />
           <Skeleton className="mb-4 h-10 w-72 max-w-full rounded-sm md:h-14 md:w-[28rem]" />
@@ -33,13 +41,26 @@ export function HomePageLoadingSkeleton() {
         </div>
       </section>
 
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-8">
-        {[0, 1, 2].map((section) => (
-          <section key={section} className="space-y-4">
-            <Skeleton className="h-8 w-48 max-w-full rounded-sm" />
-            <SkeletonGrid count={section === 0 ? 5 : 4} />
+      <div className="relative z-10 w-full border-t border-border bg-background">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-8">
+          {[0, 1, 2].map((section) => (
+            <section key={section} className="space-y-4">
+              <div className="flex items-baseline justify-between gap-4">
+                <Skeleton className="h-8 w-48 max-w-full rounded-sm" />
+                <Skeleton className="h-4 w-16 rounded-sm" />
+              </div>
+              <SkeletonGrid count={section === 0 ? 5 : 4} />
+            </section>
+          ))}
+
+          <section className="space-y-4">
+            <Skeleton className="h-8 w-56 max-w-full rounded-sm" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Skeleton className="h-[4.5rem] w-full rounded-lg" />
+              <Skeleton className="h-[4.5rem] w-full rounded-lg" />
+            </div>
           </section>
-        ))}
+        </div>
       </div>
     </div>
   );
@@ -56,7 +77,9 @@ export function MixCollectionLoadingSkeleton({
       aria-busy="true"
       className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6"
     >
-      <Skeleton className="h-9 w-24 rounded-sm" />
+      <div>
+        <BackButtonSkeleton />
+      </div>
 
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-3">
@@ -89,19 +112,33 @@ export function MixDetailLoadingSkeleton({
   mediaType?: MixMediaType;
 }) {
   const isVideo = mediaType === "video";
+  const similarPlaceholders = [0, 1, 2].map((item) => (
+    <MixCardPlaceholder key={item} mediaType={mediaType} compact smallCover />
+  ));
 
   return (
     <div aria-label={`Loading ${mediaType} mix`} aria-busy="true">
       <div className="border-b border-border">
         <div className="mx-auto max-w-7xl px-4 pt-8 pb-8">
-          <Skeleton className="mb-6 hidden h-9 w-24 rounded-sm md:block" />
+          <div className="mb-6 hidden md:block">
+            <BackButtonSkeleton />
+          </div>
 
           <div className="flex flex-col items-start gap-6 md:flex-row md:items-end">
             {isVideo ? (
-              <Skeleton className="aspect-video w-full rounded-none md:w-[60%] md:rounded-lg" />
+              <div className="w-full md:w-[60%]">
+                <div className="mb-4 flex justify-start md:hidden">
+                  <BackButtonSkeleton />
+                </div>
+                <div className="-mx-4 md:mx-0">
+                  <Skeleton className="aspect-video w-full rounded-none md:rounded-lg" />
+                </div>
+              </div>
             ) : (
               <div className="grid w-full grid-cols-[1fr_auto_1fr] items-start md:block md:w-64">
-                <Skeleton className="h-9 w-24 rounded-sm md:hidden" />
+                <div className="flex justify-start md:hidden">
+                  <BackButtonSkeleton />
+                </div>
                 <Skeleton className="aspect-square w-[60vw] max-w-[18rem] rounded-lg md:w-64" />
                 <div aria-hidden="true" className="md:hidden" />
               </div>
@@ -112,10 +149,12 @@ export function MixDetailLoadingSkeleton({
               <Skeleton className="h-10 w-full max-w-xl rounded-sm md:h-14" />
               <Skeleton className="h-5 w-2/3 max-w-sm rounded-sm" />
               <Skeleton className="h-4 w-4/5 max-w-md rounded-sm" />
-              <div className="flex gap-3 pt-2">
-                <Skeleton className="h-10 w-28 rounded-sm" />
-                <Skeleton className="h-10 w-10 rounded-sm sm:w-28" />
-                <Skeleton className="h-10 w-10 rounded-sm" />
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                {isVideo ? null : (
+                  <Skeleton className="h-9 w-9 rounded-sm sm:w-28" />
+                )}
+                <Skeleton className="h-9 w-9 rounded-sm sm:w-36" />
+                <Skeleton className="h-9 w-9 rounded-sm sm:w-28" />
               </div>
             </div>
           </div>
@@ -134,10 +173,44 @@ export function MixDetailLoadingSkeleton({
 
           <aside className="hidden space-y-4 lg:block">
             <Skeleton className="h-6 w-48 rounded-sm" />
-            {[0, 1, 2].map((item) => (
-              <MixCardPlaceholder key={item} mediaType={mediaType} smallCover />
-            ))}
+            {similarPlaceholders}
           </aside>
+        </div>
+
+        <section className="mt-6 lg:hidden">
+          <div className="border-t border-border/60" />
+          <Skeleton className="mt-6 mb-4 h-6 w-48 rounded-sm" />
+          <div className="space-y-3">{similarPlaceholders}</div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function AdminPageLoadingSkeleton() {
+  return (
+    <div
+      aria-label="Loading admin dashboard"
+      aria-busy="true"
+      className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6"
+    >
+      <header>
+        <Skeleton className="h-3 w-16 rounded-sm" />
+        <Skeleton className="mt-2 h-7 w-40 rounded-sm" />
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <div className="flex gap-2 lg:flex-col">
+          <Skeleton className="h-9 w-32 shrink-0 rounded-sm lg:h-14 lg:w-full" />
+          <Skeleton className="h-9 w-32 shrink-0 rounded-sm lg:h-14 lg:w-full" />
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <Skeleton className="h-6 w-40 rounded-sm" />
+          <Skeleton className="h-4 w-full max-w-2xl rounded-sm" />
+          <Skeleton className="h-9 w-full max-w-xl rounded-sm" />
+          <Skeleton className="h-16 w-full rounded-sm" />
+          <Skeleton className="h-64 w-full rounded-sm" />
         </div>
       </div>
     </div>
