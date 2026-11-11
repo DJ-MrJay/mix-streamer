@@ -3,14 +3,16 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import type { ParsedTracklistRow } from "@/lib/tracklist-timestamp";
 import {
   getTracklistShareKey,
   hasTrackTimings,
   inheritTrackTimings,
+  type MixGenre,
+  type MixMediaType,
+  type MixTrackRecord,
   type PositionedTiming,
-} from "@/lib/tracklist-timings";
-import type { ParsedTracklistRow } from "@/lib/tracklist-timestamp";
-import type { MixGenre, MixMediaType, MixTrackRecord } from "@mix/core";
+} from "@mix/core";
 
 export type TimingEditorMix = {
   id: string;

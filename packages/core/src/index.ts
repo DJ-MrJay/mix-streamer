@@ -45,3 +45,32 @@ export {
   type MixSearchIndex,
   type SearchableMix,
 } from "./domain/search";
+
+export {
+  filterMixesByMediaType,
+  findSharedMixDescription,
+  getTracklistSiblingMixes,
+  getTracklistsFromEntries,
+  pickMixForSlug,
+  pickSimilarMixes,
+  type MixDescriptionSource,
+  type MixTracklistIdentity,
+} from "./domain/mix-selection";
+
+export {
+  getTracklistShareKey,
+  hasTrackTimings,
+  inheritTrackTimings,
+  type PositionedTiming,
+  type TracklistShareIdentity,
+} from "./domain/tracklist-timings";
+
+export {
+  createMixRepository,
+  type MixRepository,
+  type MixRepositoryClient,
+  type MixRepositoryOptions,
+  type MixTrackRow,
+  type RepositoryError,
+  type RepositoryResult,
+} from "./repository/mix-repository";
