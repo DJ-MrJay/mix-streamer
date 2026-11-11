@@ -7,9 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "node ./node_modules/typescript/bin/tsc --noEmit && node ./node_modules/typescript/bin/tsc -p packages/core/tsconfig.json",
+    "typecheck": "node ./node_modules/typescript/bin/tsc --noEmit && node ./node_modules/typescript/bin/tsc -p packages/core/tsconfig.json && pnpm --filter @mix/mobile typecheck",
     "typecheck:web": "node ./node_modules/typescript/bin/tsc --noEmit",
     "typecheck:core": "node ./node_modules/typescript/bin/tsc -p packages/core/tsconfig.json",
+    "typecheck:mobile": "pnpm --filter @mix/mobile typecheck",
     "format": "prettier --write .",
     "test": "playwright test"
   },
