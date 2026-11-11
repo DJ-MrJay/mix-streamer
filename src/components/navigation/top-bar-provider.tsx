@@ -12,7 +12,7 @@ import { usePathname } from "next/navigation";
 
 import MixGrid from "@/components/mix/mix-grid";
 import TopBar from "@/components/navigation/top-bar";
-import type { MixRecord, TracklistsBySlug } from "@/types/mix";
+import type { MixRecord, TracklistsBySlug } from "@mix/core";
 
 type TopBarSearchContextValue = {
   searchValue: string;

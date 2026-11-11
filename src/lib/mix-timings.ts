@@ -10,7 +10,7 @@ import {
   type PositionedTiming,
 } from "@/lib/tracklist-timings";
 import type { ParsedTracklistRow } from "@/lib/tracklist-timestamp";
-import type { MixGenre, MixMediaType, MixTrackRecord } from "@/types/mix";
+import type { MixGenre, MixMediaType, MixTrackRecord } from "@mix/core";
 
 export type TimingEditorMix = {
   id: string;

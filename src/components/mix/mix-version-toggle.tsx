@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { HeadphonesIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
-import type { MixMediaType } from "@/types/mix";
+import type { MixMediaType } from "@mix/core";
 
 const versionOptions = [
   {

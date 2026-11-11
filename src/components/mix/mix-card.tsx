@@ -9,7 +9,7 @@ import LoadingSpinner from "@/components/ui/loading-spinner";
 import { usePlayer } from "@/hooks/use-player";
 import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixHref } from "@/lib/mix-routes";
-import type { MixRecord } from "@/types/mix";
+import type { MixRecord } from "@mix/core";
 import AppImage from "@/components/ui/app-image";
 
 type AudioCardIconName = "play" | "pause";

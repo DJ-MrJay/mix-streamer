@@ -27,7 +27,7 @@ import {
 import { toAbsoluteUrl } from "@/lib/site-url";
 import { getTracklistEntriesForMix } from "@/lib/tracklists";
 import type { PlayerTrack } from "@/hooks/use-player";
-import type { MixMediaType } from "@/types/mix";
+import type { MixMediaType } from "@mix/core";
 import { CloudArrowDownIcon } from "@phosphor-icons/react/ssr";
 
 const defaultShareImage = toAbsoluteUrl("/android-chrome-512x512.png");

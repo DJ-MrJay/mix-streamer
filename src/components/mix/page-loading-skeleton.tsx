@@ -1,6 +1,6 @@
 import MixCardPlaceholder from "@/components/mix/mix-card-placeholder";
 import Skeleton from "@/components/ui/skeleton";
-import type { MixMediaType } from "@/types/mix";
+import type { MixMediaType } from "@mix/core";
 
 function BackButtonSkeleton() {
   return <Skeleton className="h-5 w-5 rounded-sm sm:w-16" />;

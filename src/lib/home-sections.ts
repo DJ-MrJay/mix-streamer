@@ -2,7 +2,7 @@ import { DJ_MR_JAY_PICK_SLUGS } from "@/data/dj-mr-jay-picks";
 import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { deriveSeed, shuffleWithSeed } from "@/lib/mix-random";
 import { getMixListHref } from "@/lib/mix-routes";
-import type { MixRecord } from "@/types/mix";
+import type { MixRecord } from "@mix/core";
 
 export type HomeMixSection = {
   id: string;

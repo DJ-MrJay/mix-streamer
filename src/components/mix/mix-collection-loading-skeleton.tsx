@@ -3,7 +3,7 @@
 import MixCardPlaceholder from "@/components/mix/mix-card-placeholder";
 import Skeleton from "@/components/ui/skeleton";
 import { useStoredMixView } from "@/hooks/use-mix-view";
-import type { MixMediaType } from "@/types/mix";
+import type { MixMediaType } from "@mix/core";
 
 const gridClassNameByMediaType: Record<MixMediaType, string> = {
   audio: "grid-cols-2 sm:grid-cols-4 xl:grid-cols-5",

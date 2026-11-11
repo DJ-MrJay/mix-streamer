@@ -15,7 +15,7 @@ import type {
   MixTrackRecord,
   TracklistEntry,
   TracklistsBySlug,
-} from "@/types/mix";
+} from "@mix/core";
 
 type MixTracklistIdentity = Pick<MixRecord, "id" | "slug" | "title" | "artist">;
 type MixTracklistRow = Pick<

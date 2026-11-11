@@ -23,7 +23,7 @@ import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixHref } from "@/lib/mix-routes";
 import { formatTimestamp } from "@/lib/tracklist-timestamp";
 import { cn } from "@/lib/utils";
-import type { MixMediaType } from "@/types/mix";
+import type { MixMediaType } from "@mix/core";
 
 export type TimingMixOption = {
   id: string;

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import type { MixMediaType } from "@/types/mix";
+import type { MixMediaType } from "@mix/core";
 
 export type MixView = "grid" | "list";
 

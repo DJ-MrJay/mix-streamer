@@ -12,7 +12,7 @@ import {
   type VideoSeekRequestDetail,
 } from "@/lib/playback-coordination";
 import { formatTimestamp } from "@/lib/tracklist-timestamp";
-import type { TracklistEntry } from "@/types/mix";
+import type { TracklistEntry } from "@mix/core";
 
 export default function MixTracklist({
   track,

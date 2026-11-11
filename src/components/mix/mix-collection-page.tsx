@@ -13,7 +13,7 @@ import {
   writeStoredMixView,
 } from "@/hooks/use-mix-view";
 import { sortMixesForArchive, type MixArchiveSortKey } from "@/lib/mix-sort";
-import type { MixMediaType, MixRecord } from "@/types/mix";
+import type { MixMediaType, MixRecord } from "@mix/core";
 
 type PlaceholderRule = {
   columns: number;

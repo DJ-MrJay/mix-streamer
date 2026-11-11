@@ -10,7 +10,7 @@ import {
 import { getDriveAccessToken } from "@/lib/google-drive";
 import { sortMixesByRecency } from "@/lib/mix-sort";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import type { MixMetadataStatus, MixRecord } from "@/types/mix";
+import type { MixMetadataStatus, MixRecord } from "@mix/core";
 
 const DEFAULT_COVER_BUCKET = "mix-covers";
 

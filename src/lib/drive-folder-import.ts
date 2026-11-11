@@ -4,7 +4,7 @@ import { getContentType, getMediaType } from "@/lib/audio-files";
 import { getDrive } from "@/lib/google-drive";
 import { syncMixMetadata } from "@/lib/mix-metadata";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import type { MixMediaType, MixRecord } from "@/types/mix";
+import type { MixMediaType, MixRecord } from "@mix/core";
 import type { Database } from "@/types/supabase";
 
 type MixInsert = Database["public"]["Tables"]["mixes"]["Insert"];

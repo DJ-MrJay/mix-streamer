@@ -1,4 +1,4 @@
-import type { MixRecord, MixTrackRecord } from "@/types/mix";
+import type { MixRecord, MixTrackRecord } from "@mix/core";
 
 type MixInsert = Partial<MixRecord> &
   Pick<MixRecord, "title" | "drive_file_id">;

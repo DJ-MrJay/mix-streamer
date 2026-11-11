@@ -9,7 +9,7 @@ import { usePlayer } from "@/hooks/use-player";
 import { useCast } from "@/hooks/use-cast";
 import { getDisplayTrackInfo } from "@/lib/mix-display";
 import { getMixHref } from "@/lib/mix-routes";
-import type { MixRecord } from "@/types/mix";
+import type { MixRecord } from "@mix/core";
 import {
   AirplayIcon,
   ScreencastIcon,

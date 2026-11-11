@@ -12,7 +12,7 @@ import {
   normalizeTimestampInput,
   parseTimestamp,
 } from "@/lib/tracklist-timestamp";
-import type { MixTrackRecord } from "@/types/mix";
+import type { MixTrackRecord } from "@mix/core";
 
 import {
   replaceMixTracklistAction,

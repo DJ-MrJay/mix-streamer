@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { AUDIO_PLAYBACK_STARTED_EVENT } from "@/lib/playback-coordination";
-import type { MixGenre, MixMediaType } from "@/types/mix";
+import type { MixGenre, MixMediaType } from "@mix/core";
 
 const PLAYER_SESSION_STORAGE_KEY = "mix-streamer-player-session";
 const AUDIO_RESUME_STORAGE_PREFIX = "mix-streamer-audio-resume:";

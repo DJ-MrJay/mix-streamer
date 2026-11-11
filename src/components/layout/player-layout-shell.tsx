@@ -8,7 +8,7 @@ import HomepageScrollProvider from "@/components/navigation/homepage-scroll-prov
 import TopBarProvider from "@/components/navigation/top-bar-provider";
 import PlayerBar from "@/components/player/player-bar";
 import { PersistentVideoPlayerProvider } from "@/components/mix/video-player/persistent-video-player";
-import type { MixRecord, TracklistsBySlug } from "@/types/mix";
+import type { MixRecord, TracklistsBySlug } from "@mix/core";
 
 const shouldHidePlayerBar = (pathname: string) =>
   pathname.startsWith("/videomix");

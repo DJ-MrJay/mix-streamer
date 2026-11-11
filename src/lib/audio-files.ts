@@ -3,7 +3,7 @@ import "server-only";
 import type { Readable } from "node:stream";
 
 import { getDrive } from "@/lib/google-drive";
-import type { MixMediaType } from "@/types/mix";
+import type { MixMediaType } from "@mix/core";
 
 export type MediaFileDetails = {
   fileId: string;
