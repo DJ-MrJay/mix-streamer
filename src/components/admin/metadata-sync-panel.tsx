@@ -19,7 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getMixHref } from "@/lib/mix-routes";
+import { getMixHref } from "@mix/core";
 
 import {
   type DriveImportActionState,

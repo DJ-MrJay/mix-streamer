@@ -15,8 +15,11 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { getDisplayTrackInfo } from "@/lib/mix-display";
-import { getMixHref } from "@/lib/mix-routes";
+import {
+  getDisplayTrackInfo,
+  getMixHref,
+  type MixMediaType,
+} from "@mix/core";
 import {
   getMixBySlugAndMediaType,
   getMixesBySlug,
@@ -27,7 +30,6 @@ import {
 import { toAbsoluteUrl } from "@/lib/site-url";
 import { getTracklistEntriesForMix } from "@/lib/tracklists";
 import type { PlayerTrack } from "@/hooks/use-player";
-import type { MixMediaType } from "@mix/core";
 import { CloudArrowDownIcon } from "@phosphor-icons/react/ssr";
 
 const defaultShareImage = toAbsoluteUrl("/android-chrome-512x512.png");

@@ -1,5 +1,6 @@
-import { getDisplayTrackInfo } from "@/lib/mix-display";
-import type { MixRecord } from "@mix/core";
+import type { MixRecord } from "../types/mix";
+
+import { getDisplayTrackInfo } from "./mix-display";
 
 type MixRecencyComparable = Pick<MixRecord, "created_at" | "drive_modified_at">;
 type MixTitleComparable = Pick<MixRecord, "title" | "artist">;

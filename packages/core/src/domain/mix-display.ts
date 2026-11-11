@@ -1,4 +1,4 @@
-import type { MixRecord } from "@mix/core";
+import type { MixRecord } from "../types/mix";
 
 type TrackDisplaySource = Pick<MixRecord, "title" | "artist">;
 

@@ -1,4 +1,4 @@
-import { getDisplayTrackInfo } from "@/lib/mix-display";
+import { getDisplayTrackInfo } from "@mix/core";
 
 const collapseWhitespace = (value: string) => value.replace(/\s+/g, " ").trim();
 

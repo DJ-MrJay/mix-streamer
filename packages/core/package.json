@@ -9,5 +9,8 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     }
+  },
+  "dependencies": {
+    "fuse.js": "^7.5.0"
   }
 }

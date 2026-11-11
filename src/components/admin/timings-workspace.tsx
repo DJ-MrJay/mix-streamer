@@ -19,11 +19,13 @@ import PlayButton from "@/components/mix/play-button";
 import { Button } from "@/components/ui/button";
 import LoadingSpinner from "@/components/ui/loading-spinner";
 import type { PlayerTrack } from "@/hooks/use-player";
-import { getDisplayTrackInfo } from "@/lib/mix-display";
-import { getMixHref } from "@/lib/mix-routes";
 import { formatTimestamp } from "@/lib/tracklist-timestamp";
 import { cn } from "@/lib/utils";
-import type { MixMediaType } from "@mix/core";
+import {
+  getDisplayTrackInfo,
+  getMixHref,
+  type MixMediaType,
+} from "@mix/core";
 
 export type TimingMixOption = {
   id: string;

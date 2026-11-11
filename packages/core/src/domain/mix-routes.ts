@@ -1,4 +1,4 @@
-import type { MixMediaType, MixRecord } from "@mix/core";
+import type { MixMediaType, MixRecord } from "../types/mix";
 
 type MixRouteSource = Pick<MixRecord, "media_type" | "slug">;
 

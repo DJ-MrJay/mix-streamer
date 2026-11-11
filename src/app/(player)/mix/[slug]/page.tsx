@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 
-import { getMixHref } from "@/lib/mix-routes";
+import { getMixHref } from "@mix/core";
 import { getMixesBySlug } from "@/lib/mixes";
 
 export default async function LegacyMixPage({

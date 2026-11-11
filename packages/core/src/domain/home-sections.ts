@@ -1,14 +1,26 @@
-import { DJ_MR_JAY_PICK_SLUGS } from "@/data/dj-mr-jay-picks";
-import { getDisplayTrackInfo } from "@/lib/mix-display";
-import { deriveSeed, shuffleWithSeed } from "@/lib/mix-random";
-import { getMixListHref } from "@/lib/mix-routes";
-import type { MixRecord } from "@mix/core";
+import { DJ_MR_JAY_PICK_SLUGS } from "../data/dj-mr-jay-picks";
+import type { MixRecord } from "../types/mix";
+
+import { getDisplayTrackInfo } from "./mix-display";
+import { deriveSeed, shuffleWithSeed } from "./mix-random";
+import { getMixListHref } from "./mix-routes";
+
+export type HomeSectionLayout = "grid" | "carousel";
+
+export type HomeSectionId =
+  | "latest-additions"
+  | "video-mixes"
+  | "dj-mr-jay-picks"
+  | "soul-classics"
+  | "kenya-club-bangers-by-year"
+  | "hip-hop-and-rnb"
+  | "tributes";
 
 export type HomeMixSection = {
-  id: string;
+  id: HomeSectionId;
   title: string;
   mixes: MixRecord[];
-  mobileLayout?: "grid" | "carousel";
+  mobileLayout?: HomeSectionLayout;
   showAllHref?: string;
 };
 
@@ -85,12 +97,12 @@ const addSection = ({
 }: {
   sections: HomeMixSection[];
   usedMixIds: Set<string>;
-  id: string;
+  id: HomeSectionId;
   title: string;
   mixes: MixRecord[];
   limit?: number;
   deduplicate?: boolean;
-  mobileLayout?: "grid" | "carousel";
+  mobileLayout?: HomeSectionLayout;
   showAllHref?: string;
 }) => {
   const selectedMixes = takeAvailableMixes(

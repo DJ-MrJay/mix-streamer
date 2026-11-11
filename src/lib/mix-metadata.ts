@@ -8,9 +8,12 @@ import {
   getDriveFileStream,
 } from "@/lib/audio-files";
 import { getDriveAccessToken } from "@/lib/google-drive";
-import { sortMixesByRecency } from "@/lib/mix-sort";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import type { MixMetadataStatus, MixRecord } from "@mix/core";
+import {
+  sortMixesByRecency,
+  type MixMetadataStatus,
+  type MixRecord,
+} from "@mix/core";
 
 const DEFAULT_COVER_BUCKET = "mix-covers";
 

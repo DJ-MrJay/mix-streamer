@@ -1,6 +1,5 @@
 "use client";
 
-import Fuse from "fuse.js";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -9,21 +8,21 @@ import {
   MagnifyingGlassIcon,
   VideoCameraIcon,
 } from "@phosphor-icons/react";
-import { useDeferredValue } from "react";
+import { useDeferredValue, useMemo } from "react";
 
 import FixedHero from "@/components/layout/fixed-hero";
 import MixCard from "@/components/mix/mix-card";
 import { useTopBarSearch } from "@/components/navigation/top-bar-provider";
 import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
-import { getHomeMixSections } from "@/lib/home-sections";
-import { getDisplayTrackInfo } from "@/lib/mix-display";
-import { getMixListHref } from "@/lib/mix-routes";
-import type { MixRecord, TracklistsBySlug } from "@mix/core";
-
-const collapseWhitespace = (value: string) => value.replace(/\s+/g, " ").trim();
-
-const normalizeSearchText = (value: string) =>
-  collapseWhitespace(value).toLowerCase();
+import {
+  createMixSearchIndex,
+  getHomeMixSections,
+  getMixListHref,
+  normalizeSearchText,
+  searchMixes,
+  type HomeSectionId,
+  type MixRecord,
+} from "@mix/core";
 
 type HomeSectionCardLimits = {
   mobile?: number;
@@ -31,7 +30,9 @@ type HomeSectionCardLimits = {
   desktop: number;
 };
 
-const homeSectionCardLimits: Partial<Record<string, HomeSectionCardLimits>> = {
+const homeSectionCardLimits: Partial<
+  Record<HomeSectionId, HomeSectionCardLimits>
+> = {
   "latest-additions": { mobile: 4, tablet: 4, desktop: 5 },
   "video-mixes": { tablet: 8, desktop: 10 },
   "dj-mr-jay-picks": { tablet: 8, desktop: 10 },
@@ -61,32 +62,6 @@ const getHomeSectionItemClassName = (
   return [mobileClassName, tabletClassName, desktopClassName]
     .filter(Boolean)
     .join(" ");
-};
-
-const getSearchableText = (
-  mix: MixRecord,
-  tracklistsBySlug: TracklistsBySlug,
-) => {
-  const trackInfo = getDisplayTrackInfo(mix);
-  const tracklistTerms = mix.slug
-    ? tracklistsBySlug[mix.slug]?.join(" ")
-    : undefined;
-
-  return [
-    mix.title,
-    trackInfo.title,
-    mix.artist,
-    trackInfo.artist,
-    mix.album,
-    mix.media_type ?? "audio",
-    mix.genre?.join(" "),
-    mix.description,
-    tracklistTerms,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .toLowerCase();
 };
 
 const HomeHero = () => {
@@ -144,31 +119,11 @@ export default function MixGrid({
   const contentSpacingClass =
     isSearchView && pathname === "/" ? "pt-24 pb-8" : "py-8";
 
-  const searchableMixes = mixes.map((mix) => ({
-    item: mix,
-    searchableText: getSearchableText(mix, tracklistsBySlug),
-  }));
-
-  const fuse = new Fuse(searchableMixes, {
-    keys: [
-      { name: "item.title", weight: 1.4 },
-      { name: "item.artist", weight: 1.2 },
-      { name: "item.album", weight: 1.1 },
-      { name: "item.genre", weight: 1.1 },
-      { name: "item.description", weight: 0.8 },
-      { name: "searchableText", weight: 1.2 },
-    ],
-    includeScore: true,
-    includeMatches: false,
-    ignoreLocation: true,
-    threshold: 0.38,
-    minMatchCharLength: 2,
-    shouldSort: true,
-  });
-
-  const filteredMixes = normalizedQuery
-    ? fuse.search(normalizedQuery).map((result) => result.item.item)
-    : mixes;
+  const searchIndex = useMemo(
+    () => createMixSearchIndex(mixes, tracklistsBySlug),
+    [mixes, tracklistsBySlug],
+  );
+  const filteredMixes = searchMixes(searchIndex, deferredSearchValue);
 
   const resultCountLabel = `${filteredMixes.length} mix${
     filteredMixes.length === 1 ? "" : "es"

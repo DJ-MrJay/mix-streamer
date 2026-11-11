@@ -7,9 +7,11 @@ import AppImage from "@/components/ui/app-image";
 import { useHomepageScroll } from "@/components/navigation/homepage-scroll-provider";
 import { usePlayer } from "@/hooks/use-player";
 import { useCast } from "@/hooks/use-cast";
-import { getDisplayTrackInfo } from "@/lib/mix-display";
-import { getMixHref } from "@/lib/mix-routes";
-import type { MixRecord } from "@mix/core";
+import {
+  getDisplayTrackInfo,
+  getMixHref,
+  type MixRecord,
+} from "@mix/core";
 import {
   AirplayIcon,
   ScreencastIcon,
