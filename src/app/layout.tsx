@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { createThemeCss } from "@mix/core";
 import { helveticaNowDisplay } from "@/app/fonts";
 import { getSiteUrl, toAbsoluteUrl } from "@/lib/site-url";
 import { getThemeScript } from "@/lib/theme";
@@ -10,6 +11,7 @@ import "@fortawesome/fontawesome-svg-core/styles.css";
 config.autoAddCss = false;
 
 const defaultShareImage = toAbsoluteUrl("/android-chrome-512x512.png");
+const themeCss = createThemeCss();
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -53,6 +55,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
+        <style
+          href="design-tokens"
+          precedence="design-tokens"
+          dangerouslySetInnerHTML={{ __html: themeCss }}
+        />
         <Script
           id="theme-script"
           strategy="beforeInteractive"
