@@ -7,6 +7,11 @@ import MixCard from "@/components/mix/mix-card";
 import MixCardPlaceholder from "@/components/mix/mix-card-placeholder";
 import BackButton from "@/components/navigation/back-button";
 import MixViewToggle from "@/components/mix/mix-view-toggle";
+import {
+  type MixView,
+  useStoredMixView,
+  writeStoredMixView,
+} from "@/hooks/use-mix-view";
 import { sortMixesForArchive, type MixArchiveSortKey } from "@/lib/mix-sort";
 import type { MixMediaType, MixRecord } from "@/types/mix";
 
@@ -36,19 +41,8 @@ const sortOptions: Array<{ key: MixArchiveSortKey; label: string }> = [
   { key: "genre", label: "Genre" },
 ];
 
-type MixView = "grid" | "list";
-
-const defaultMixView: MixView = "grid";
-const mixViewChangeEvent = "mix-view-change";
 const mixSortChangeEvent = "mix-sort-change";
-const fallbackMixViews = new Map<string, MixView>();
 const fallbackMixSorts = new Map<string, MixArchiveSortKey>();
-
-const isMixView = (value: string | null): value is MixView =>
-  value === "grid" || value === "list";
-
-const getMixViewStorageKey = (mediaType: MixMediaType) =>
-  `mix-view:${mediaType}`;
 
 const getMixSortStorageKey = (mediaType: MixMediaType) =>
   `mix-sort:${mediaType}`;
@@ -58,55 +52,6 @@ const isMixSortKey = (value: string | null): value is MixArchiveSortKey =>
   value === "name-asc" ||
   value === "name-desc" ||
   value === "genre";
-
-const readStoredMixView = (mediaType: MixMediaType): MixView => {
-  const storageKey = getMixViewStorageKey(mediaType);
-
-  if (typeof window === "undefined") {
-    return defaultMixView;
-  }
-
-  try {
-    const saved = window.localStorage.getItem(storageKey);
-
-    if (isMixView(saved)) {
-      return saved;
-    }
-  } catch {}
-
-  return fallbackMixViews.get(storageKey) ?? defaultMixView;
-};
-
-const subscribeToMixViewChanges = (onStoreChange: () => void) => {
-  if (typeof window === "undefined") {
-    return () => {};
-  }
-
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key?.startsWith("mix-view:")) {
-      onStoreChange();
-    }
-  };
-
-  window.addEventListener("storage", handleStorage);
-  window.addEventListener(mixViewChangeEvent, onStoreChange);
-
-  return () => {
-    window.removeEventListener("storage", handleStorage);
-    window.removeEventListener(mixViewChangeEvent, onStoreChange);
-  };
-};
-
-const writeStoredMixView = (mediaType: MixMediaType, view: MixView) => {
-  const storageKey = getMixViewStorageKey(mediaType);
-  fallbackMixViews.set(storageKey, view);
-
-  try {
-    window.localStorage.setItem(storageKey, view);
-  } catch {}
-
-  window.dispatchEvent(new Event(mixViewChangeEvent));
-};
 
 const readStoredMixSort = (mediaType: MixMediaType): MixArchiveSortKey => {
   const storageKey = getMixSortStorageKey(mediaType);
@@ -159,15 +104,6 @@ const writeStoredMixSort = (
 
   window.dispatchEvent(new Event(mixSortChangeEvent));
 };
-
-const getServerMixView = () => defaultMixView;
-
-const useStoredMixView = (mediaType: MixMediaType) =>
-  useSyncExternalStore(
-    subscribeToMixViewChanges,
-    () => readStoredMixView(mediaType),
-    getServerMixView,
-  );
 
 const useStoredMixSort = (mediaType: MixMediaType) =>
   useSyncExternalStore(
@@ -325,7 +261,7 @@ export default function MixCollectionPage({
             ))}
           </div>
         ) : (
-          <div className="flex w-full flex-col gap-4">
+          <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-6">
             {sortedMixes.map((mix) => (
               <MixCard
                 key={mix.id}

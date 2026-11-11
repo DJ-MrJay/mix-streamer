@@ -66,46 +66,6 @@ export function HomePageLoadingSkeleton() {
   );
 }
 
-export function MixCollectionLoadingSkeleton({
-  mediaType = "audio",
-}: {
-  mediaType?: MixMediaType;
-}) {
-  return (
-    <div
-      aria-label={`Loading ${mediaType} mixes`}
-      aria-busy="true"
-      className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6"
-    >
-      <div>
-        <BackButtonSkeleton />
-      </div>
-
-      <header className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 space-y-3">
-          <Skeleton className="h-10 w-64 max-w-full rounded-sm md:h-14 md:w-96" />
-          <Skeleton className="h-4 w-full max-w-2xl rounded-sm md:h-5" />
-          <Skeleton className="h-4 w-3/4 max-w-xl rounded-sm md:h-5" />
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <Skeleton className="size-10 rounded-full" />
-          <Skeleton className="size-10 rounded-full" />
-        </div>
-      </header>
-
-      <SkeletonGrid
-        mediaType={mediaType}
-        count={10}
-        className={
-          mediaType === "video"
-            ? "grid-cols-1 sm:grid-cols-4 xl:grid-cols-5"
-            : undefined
-        }
-      />
-    </div>
-  );
-}
-
 export function MixDetailLoadingSkeleton({
   mediaType = "audio",
 }: {

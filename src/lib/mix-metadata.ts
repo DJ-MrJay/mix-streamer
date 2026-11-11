@@ -223,27 +223,48 @@ const syncVideoMixMetadata = async (
     throw new Error("This Drive file is not a browser-supported video file.");
   }
 
-  const coverImageUrl = fileDetails.thumbnailLink
-    ? await uploadCoverArt({
+  let coverImageUrl = mix.cover_image_url;
+  let coverError: string | null = null;
+
+  if (fileDetails.thumbnailLink) {
+    try {
+      coverImageUrl = await uploadCoverArt({
         mixId: mix.id,
         coverArt: await fetchDriveThumbnail(fileDetails.thumbnailLink),
-      })
-    : mix.cover_image_url;
+      });
+    } catch (error) {
+      coverError = getErrorMessage(error);
+    }
+  } else if (!coverImageUrl) {
+    coverError = "Google Drive has not generated a video thumbnail yet.";
+  }
 
-  if (!coverImageUrl) {
-    throw new Error("Google Drive has not generated a video thumbnail yet.");
+  // Persist source metadata even when cover art is unavailable and the sync retries.
+  const mediaUpdate: Partial<MixRecord> = {
+    duration: fileDetails.duration ?? mix.duration ?? null,
+    format: getContentTypeFormatName(fileDetails.contentType) ?? mix.format,
+    drive_modified_at: fileDetails.driveModifiedAt ?? mix.drive_modified_at,
+    metadata_extracted_at: new Date().toISOString(),
+  };
+
+  if (coverImageUrl) {
+    mediaUpdate.cover_image_url = coverImageUrl;
   }
 
   const { data: updatedMix, error } = await mixesTable
-    .update({
-      cover_image_url: coverImageUrl,
-      duration: fileDetails.duration ?? mix.duration ?? null,
-      format: getContentTypeFormatName(fileDetails.contentType) ?? mix.format,
-      drive_modified_at: fileDetails.driveModifiedAt ?? mix.drive_modified_at,
-      metadata_status: "succeeded",
-      metadata_extracted_at: new Date().toISOString(),
-      metadata_error: null,
-    })
+    .update(
+      coverError
+        ? {
+            ...mediaUpdate,
+            metadata_status: "failed",
+            metadata_error: coverError,
+          }
+        : {
+            ...mediaUpdate,
+            metadata_status: "succeeded",
+            metadata_error: null,
+          },
+    )
     .eq("id", mix.id)
     .select("*")
     .single();
@@ -254,8 +275,8 @@ const syncVideoMixMetadata = async (
 
   return {
     mixId: mix.id,
-    status: "succeeded",
-    error: null,
+    status: coverError ? "failed" : "succeeded",
+    error: coverError,
     updatedMix: updatedMix as MixRecord,
   };
 };
