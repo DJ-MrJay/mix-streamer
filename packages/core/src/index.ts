@@ -74,3 +74,26 @@ export {
   type RepositoryError,
   type RepositoryResult,
 } from "./repository/mix-repository";
+
+export {
+  getMediaErrorMessage,
+  getPlayErrorMessage,
+  type CreateMediaOptions,
+  type MediaAdapter,
+  type MediaErrorKind,
+  type MediaEvent,
+  type MediaHandle,
+  type PlayErrorKind,
+  type PlayOutcome,
+} from "./player/media";
+
+export { type KeyValueStorage } from "./player/storage";
+
+export {
+  createPlayerStore,
+  type PlayerState,
+  type PlayerStore,
+  type PlayerStoreOptions,
+  type PlayerTrack,
+  type SetTrackOptions,
+} from "./player/player-store";

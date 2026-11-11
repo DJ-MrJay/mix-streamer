@@ -130,8 +130,9 @@ export default function PlayerBar({
     duration,
     isLoading,
     error,
-    audio,
+    media,
   } = usePlayer();
+  const audio = media?.native ?? null;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCastHostRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -165,7 +166,7 @@ export default function PlayerBar({
   const progressRef = useRef<HTMLDivElement>(null);
   const speedMenuRef = useRef<HTMLDivElement>(null);
   const seekDragControllerRef = useRef<AbortController | null>(null);
-  const hasPlayableTrack = Boolean(currentTrack && audio);
+  const hasPlayableTrack = Boolean(currentTrack && media);
 
   // Abort any in-flight seek drag listeners on unmount.
   useEffect(() => {
