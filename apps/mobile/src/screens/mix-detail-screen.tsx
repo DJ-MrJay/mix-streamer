@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import {
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,11 +17,15 @@ import {
   type MixMediaType,
 } from "@mix/core";
 
+import { DetailPlayButton } from "@/components/detail-play-button";
 import { MixCover } from "@/components/mix-cover";
 import { ScreenHeader } from "@/components/screen-header";
 import { ScreenShell } from "@/components/screen-shell";
 import { StateMessage } from "@/components/state-message";
+import { VideoPlayback } from "@/components/video-playback";
 import { fontFamily } from "@/fonts";
+import { getStreamUrl, usePlayer } from "@/lib/player";
+import { getPlayerTrack } from "@/lib/player-track";
 import { useMixes } from "@/providers/mixes-provider";
 import { colors, radius, spacing } from "@/theme";
 
@@ -43,14 +48,17 @@ const formatDuration = (seconds: number) => {
 export function MixDetailScreen({
   slug,
   mediaType,
+  autoPlay = false,
 }: {
   slug: string;
   mediaType: MixMediaType;
+  autoPlay?: boolean;
 }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { mixes, tracklistEntriesBySlug, isLoading, error, refresh } =
     useMixes();
+  const playFromTrack = usePlayer((state) => state.playFromTrack);
 
   const mix = useMemo(
     () =>
@@ -72,6 +80,7 @@ export function MixDetailScreen({
   };
 
   const trackInfo = mix ? getDisplayTrackInfo(mix) : null;
+  const playerTrack = mix ? getPlayerTrack(mix) : null;
   const description = mix ? findSharedMixDescription(mix, mixes) : null;
   const tracklist = slug ? (tracklistEntriesBySlug[slug] ?? []) : [];
   const metadataParts = mix
@@ -98,7 +107,7 @@ export function MixDetailScreen({
         />
       ) : isLoading && !mixes.length ? (
         <StateMessage isLoading title="Loading mix…" />
-      ) : !mix || !trackInfo ? (
+      ) : !mix || !trackInfo || !playerTrack ? (
         <StateMessage
           actionLabel="Back to home"
           description="This mix may have been unpublished or moved."
@@ -130,8 +139,20 @@ export function MixDetailScreen({
                 <Text style={styles.artist}>{trackInfo.artist}</Text>
               ) : null}
               <Text style={styles.metadata}>{metadataParts.join(" • ")}</Text>
+              {mediaType === "audio" ? (
+                <View style={styles.actions}>
+                  <DetailPlayButton track={playerTrack} />
+                </View>
+              ) : null}
             </View>
           </View>
+
+          {mediaType === "video" ? (
+            <VideoPlayback
+              autoPlay={autoPlay}
+              source={getStreamUrl(playerTrack)}
+            />
+          ) : null}
 
           {description ? (
             <View style={styles.section}>
@@ -144,22 +165,45 @@ export function MixDetailScreen({
             <Text style={styles.sectionTitle}>Tracklist</Text>
             {tracklist.length ? (
               <View style={styles.tracklist}>
-                {tracklist.map((entry) => (
-                  <View
-                    key={`${entry.position}-${entry.label}`}
-                    style={styles.trackRow}
-                  >
-                    <Text style={styles.trackPosition}>
-                      {entry.position.toString().padStart(2, "0")}
-                    </Text>
-                    <Text style={styles.trackLabel}>{entry.label}</Text>
-                    {entry.startTimeSeconds !== null ? (
-                      <Text style={styles.trackTime}>
-                        {formatDuration(entry.startTimeSeconds)}
+                {tracklist.map((entry) => {
+                  const jumpTime =
+                    mediaType === "audio" ? entry.startTimeSeconds : null;
+                  const rowContent = (
+                    <>
+                      <Text style={styles.trackPosition}>
+                        {entry.position.toString().padStart(2, "0")}
                       </Text>
-                    ) : null}
-                  </View>
-                ))}
+                      <Text style={styles.trackLabel}>{entry.label}</Text>
+                      {entry.startTimeSeconds !== null ? (
+                        <Text style={styles.trackTime}>
+                          {formatDuration(entry.startTimeSeconds)}
+                        </Text>
+                      ) : null}
+                    </>
+                  );
+                  const rowKey = `${entry.position}-${entry.label}`;
+
+                  return jumpTime !== null ? (
+                    <Pressable
+                      accessibilityLabel={`Play from ${entry.label}`}
+                      accessibilityRole="button"
+                      key={rowKey}
+                      onPress={() => {
+                        void playFromTrack(playerTrack, jumpTime);
+                      }}
+                      style={({ pressed }) => [
+                        styles.trackRow,
+                        pressed && styles.trackRowPressed,
+                      ]}
+                    >
+                      {rowContent}
+                    </Pressable>
+                  ) : (
+                    <View key={rowKey} style={styles.trackRow}>
+                      {rowContent}
+                    </View>
+                  );
+                })}
               </View>
             ) : (
               <Text style={styles.emptyTracklist}>
@@ -224,6 +268,10 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     textAlign: "center",
   },
+  actions: {
+    flexDirection: "row",
+    marginTop: spacing.lg,
+  },
   section: {
     paddingHorizontal: spacing.lg,
     marginTop: spacing.lg,
@@ -255,6 +303,9 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
+  },
+  trackRowPressed: {
+    backgroundColor: colors.muted,
   },
   trackPosition: {
     color: colors.mutedForeground,

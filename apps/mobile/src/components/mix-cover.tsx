@@ -2,7 +2,6 @@ import { Image, StyleSheet, Text, View } from "react-native";
 
 import { fontFamily } from "@/fonts";
 import { colors, radius } from "@/theme";
-import type { MixRecord } from "@mix/core";
 
 export function MixCover({
   mix,
@@ -10,7 +9,7 @@ export function MixCover({
   height = width,
   borderRadius = radius.lg,
 }: {
-  mix: Pick<MixRecord, "cover_image_url">;
+  mix: { cover_image_url?: string | null };
   width: number;
   height?: number;
   borderRadius?: number;

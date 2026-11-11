@@ -1,16 +1,24 @@
+import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { PlayerShell } from "@/components/player-shell";
 import { useAppFonts } from "@/fonts";
+import { initializePlayer } from "@/lib/player";
 import { MixesProvider } from "@/providers/mixes-provider";
 import { brand, colors } from "@/theme";
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useAppFonts();
+  const [isPlayerReady, setIsPlayerReady] = useState(false);
 
-  if (!fontsLoaded && !fontError) {
+  useEffect(() => {
+    void initializePlayer().then(() => setIsPlayerReady(true));
+  }, []);
+
+  if ((!fontsLoaded && !fontError) || !isPlayerReady) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={brand.lightBlue} />
@@ -22,12 +30,14 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <MixesProvider>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        />
+        <PlayerShell>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          />
+        </PlayerShell>
       </MixesProvider>
     </SafeAreaProvider>
   );
