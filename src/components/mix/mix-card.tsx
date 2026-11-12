@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { MusicNotesSimpleIcon, VideoCameraIcon } from "@phosphor-icons/react";
 
 import LoadingSpinner from "@/components/ui/loading-spinner";
+import SoundBars from "@/components/mix/sound-bars";
 import { usePlayer } from "@/hooks/use-player";
 import { getDisplayTrackInfo, getMixHref, type MixRecord } from "@mix/core";
 import AppImage from "@/components/ui/app-image";
@@ -294,7 +295,13 @@ export default function MixCard({
             onClick={handlePlayClick}
             onPointerDown={(event) => event.stopPropagation()}
             type="button"
-            className="absolute inset-0 flex items-center justify-center opacity-100 transition-all duration-300 md:opacity-0 md:group-hover:opacity-100"
+            className={`absolute inset-0 flex items-center justify-center transition-all duration-300 ${
+              isCurrentlyLoading
+                ? "opacity-100"
+                : isCurrentlyPlaying
+                  ? "opacity-0 group-hover:opacity-100"
+                  : "opacity-100 md:opacity-0 md:group-hover:opacity-100"
+            }`}
           >
             <div className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-white/85 text-my-light-blue shadow-2xl transition-transform md:group-hover:scale-110">
               {isCurrentlyLoading ? (
@@ -310,6 +317,16 @@ export default function MixCard({
             </div>
           </button>
 
+          {/* Playing bars */}
+          {!isVideo && isCurrentlyPlaying && !isCurrentlyLoading && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300 group-hover:opacity-0">
+              <SoundBars
+                isPlaying
+                className="h-5 w-auto scale-200 text-white drop-shadow-md"
+              />
+            </div>
+          )}
+
           {showMediaBadge ? (
             <div className="absolute top-2 right-2 rounded-full bg-background/90 px-2 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-foreground backdrop-blur-sm">
               {mediaType}
@@ -320,33 +337,6 @@ export default function MixCard({
           {duration && (
             <div className="absolute right-2 bottom-2 rounded-md bg-background/90 px-2 py-1 font-mono text-xs text-foreground">
               {duration}
-            </div>
-          )}
-
-          {/* Loading badge */}
-          {!isVideo && isCurrentTrack && isCurrentlyLoading && (
-            <div className="absolute top-2 left-2 flex items-center gap-2 rounded-full bg-black/80 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
-              <LoadingSpinner
-                label="Loading mix"
-                className="size-3 text-orange-500"
-              />
-              <span>LOADING</span>
-            </div>
-          )}
-
-          {/* Playing badge */}
-          {!isVideo && isCurrentTrack && isPlaying && !isCurrentlyLoading && (
-            <div className="absolute top-2 left-2 flex items-center gap-2 rounded-full bg-green-600 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
-              <div className="h-2 w-2 rounded-full bg-white" />
-              <span>PLAYING</span>
-            </div>
-          )}
-
-          {/* Paused badge */}
-          {!isVideo && isCurrentTrack && !isPlaying && !isCurrentlyLoading && (
-            <div className="absolute top-2 left-2 flex items-center gap-2 rounded-full bg-red-600 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
-              <div className="h-2 w-2 rounded-full bg-white animate-pulse" />
-              <span>PAUSED</span>
             </div>
           )}
         </div>
