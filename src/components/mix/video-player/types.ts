@@ -12,6 +12,7 @@ export type VideoPlayerState = {
 
 export type VideoPlayerProps = {
   src: string;
+  mediaId?: string;
   poster?: string | null;
   title: string;
   loop?: boolean;

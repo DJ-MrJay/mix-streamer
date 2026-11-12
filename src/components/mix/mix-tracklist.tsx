@@ -1,5 +1,7 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+
 import SoundBars from "@/components/mix/sound-bars";
 import {
   Tooltip,
@@ -12,6 +14,10 @@ import {
   type VideoSeekRequestDetail,
 } from "@/lib/playback-coordination";
 import { formatTimestamp } from "@/lib/tracklist-timestamp";
+import {
+  getVideoPlaybackSnapshot,
+  subscribeVideoPlayback,
+} from "@/lib/video-playback-state";
 import type { TracklistEntry } from "@mix/core";
 
 export default function MixTracklist({
@@ -26,7 +32,14 @@ export default function MixTracklist({
   const isPlaying = usePlayer((state) => state.isPlaying);
   const isLoading = usePlayer((state) => state.isLoading);
   const playFromTrack = usePlayer((state) => state.playFromTrack);
+  const videoPlayback = useSyncExternalStore(
+    subscribeVideoPlayback,
+    getVideoPlaybackSnapshot,
+    () => null,
+  );
   const isVideo = track.media_type === "video";
+  const currentVideoPlayback =
+    isVideo && videoPlayback?.mediaId === track.id ? videoPlayback : null;
   const jumpToTrack = (seconds: number) => {
     if (isVideo) {
       window.dispatchEvent(
@@ -39,12 +52,24 @@ export default function MixTracklist({
 
     void playFromTrack(track, seconds);
   };
-  const isCurrentMix = currentTrackId === track.id;
+  const isCurrentMix = isVideo
+    ? currentVideoPlayback !== null
+    : currentTrackId === track.id;
+  const playbackTime = isVideo
+    ? (currentVideoPlayback?.currentTime ?? 0)
+    : currentTime;
+  const playbackIsPlaying = isVideo
+    ? Boolean(
+        currentVideoPlayback?.isPlaying &&
+        !currentVideoPlayback.isBuffering &&
+        !currentVideoPlayback.isMuted,
+      )
+    : isPlaying && !isLoading;
   const activeIndex = isCurrentMix
     ? entries.reduce(
         (active, entry, index) =>
           entry.startTimeSeconds !== null &&
-          entry.startTimeSeconds <= currentTime
+          entry.startTimeSeconds <= playbackTime
             ? index
             : active,
         -1,
@@ -64,7 +89,7 @@ export default function MixTracklist({
               }`}
             >
               {isActive ? (
-                <SoundBars isPlaying={isPlaying && !isLoading} />
+                <SoundBars isPlaying={playbackIsPlaying} />
               ) : (
                 `${entry.position}.`
               )}

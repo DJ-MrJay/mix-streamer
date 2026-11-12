@@ -113,6 +113,7 @@ function PersistentVideoSurface({
       <CustomVideoPlayer
         key={video.mixId}
         src={`/api/stream/${video.mixId}`}
+        mediaId={video.mixId}
         poster={video.poster}
         title={video.title}
         autoPlay={video.autoPlay}

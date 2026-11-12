@@ -28,6 +28,7 @@ import {
   type VideoSeekRequestDetail,
 } from "@/lib/playback-coordination";
 import { cn } from "@/lib/utils";
+import { publishVideoPlayback } from "@/lib/video-playback-state";
 
 import { PlayerControls } from "./PlayerControls";
 import {
@@ -83,6 +84,7 @@ const getPiPServerSnapshot = () => false;
 
 export function VideoPlayer({
   src,
+  mediaId,
   poster,
   title,
   loop = false,
@@ -215,8 +217,30 @@ export function VideoPlayer({
     [onClearResumeTime, onResumeTimeChange],
   );
 
+  const publishState = useCallback(
+    (video: HTMLVideoElement) => {
+      if (!mediaId) return;
+
+      const isPlaying = !video.paused && !video.ended;
+
+      publishVideoPlayback({
+        mediaId,
+        currentTime: video.currentTime,
+        isPlaying,
+        isBuffering:
+          isPlaying && video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA,
+        isMuted: video.muted || video.volume === 0,
+      });
+    },
+    [mediaId],
+  );
+
   const syncState = useCallback(
     (video: HTMLVideoElement, options?: { deferred?: boolean }) => {
+      const isPlaying = !video.paused && !video.ended;
+
+      publishState(video);
+
       const applyState = () =>
         setState((current) => ({
           ...current,
@@ -225,7 +249,7 @@ export function VideoPlayer({
           buffered: getBufferedEnd(video),
           volume: video.volume,
           isMuted: video.muted,
-          isPlaying: !video.paused && !video.ended,
+          isPlaying,
           playbackRate: video.playbackRate,
           isPiP: isVideoInPiP(video),
         }));
@@ -249,7 +273,7 @@ export function VideoPlayer({
 
       applyState();
     },
-    [],
+    [publishState],
   );
 
   useEffect(() => {
@@ -344,20 +368,25 @@ export function VideoPlayer({
       onTimeUpdate?.(video.currentTime);
       persistProgress(video);
     };
-    const handleWaiting = () =>
+    const handleWaiting = () => {
       setState((current) => ({ ...current, isBuffering: true }));
-    const handlePlaying = () =>
+      publishState(video);
+    };
+    const handlePlaying = () => {
       setState((current) => ({
         ...current,
         isBuffering: false,
         isPlaying: true,
       }));
+      publishState(video);
+    };
     const handleError = () => {
       const error = new Error(
         video.error?.message || "Unable to load this video.",
       );
       setPlaybackError(error);
       setState((current) => ({ ...current, isBuffering: false }));
+      publishState(video);
       onError?.(error);
     };
     const handleLoadedMetadata = () => {
@@ -505,6 +534,7 @@ export function VideoPlayer({
     onClearResumeTime,
     onTimeUpdate,
     persistProgress,
+    publishState,
     resumeTime,
     sourceId,
     src,
