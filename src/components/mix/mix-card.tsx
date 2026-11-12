@@ -198,7 +198,13 @@ export default function MixCard({
               onClick={handlePlayClick}
               onPointerDown={(event) => event.stopPropagation()}
               type="button"
-              className="absolute inset-0 flex items-center justify-center"
+              className={`absolute inset-0 flex items-center justify-center transition-all duration-300 ${
+                isCurrentlyLoading
+                  ? "opacity-100"
+                  : !isVideo && isCurrentTrack
+                    ? "opacity-0 group-hover:opacity-100"
+                    : "opacity-100"
+              }`}
             >
               <div className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/85 text-my-light-blue">
                 {isCurrentlyLoading ? (
@@ -213,6 +219,16 @@ export default function MixCard({
                 )}
               </div>
             </button>
+
+            {/* Playing bars */}
+            {!isVideo && isCurrentTrack && !isCurrentlyLoading && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300 group-hover:opacity-0">
+                <SoundBars
+                  isPlaying={isPlaying}
+                  className="h-4 w-auto scale-125 text-white drop-shadow-md"
+                />
+              </div>
+            )}
           </div>
         </div>
 
@@ -298,7 +314,7 @@ export default function MixCard({
             className={`absolute inset-0 flex items-center justify-center transition-all duration-300 ${
               isCurrentlyLoading
                 ? "opacity-100"
-                : isCurrentlyPlaying
+                : !isVideo && isCurrentTrack
                   ? "opacity-0 group-hover:opacity-100"
                   : "opacity-100 md:opacity-0 md:group-hover:opacity-100"
             }`}
@@ -318,10 +334,10 @@ export default function MixCard({
           </button>
 
           {/* Playing bars */}
-          {!isVideo && isCurrentlyPlaying && !isCurrentlyLoading && (
+          {!isVideo && isCurrentTrack && !isCurrentlyLoading && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300 group-hover:opacity-0">
               <SoundBars
-                isPlaying
+                isPlaying={isPlaying}
                 className="h-5 w-auto scale-200 text-white drop-shadow-md"
               />
             </div>
