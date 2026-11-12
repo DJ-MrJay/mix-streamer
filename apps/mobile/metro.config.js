@@ -1,15 +1,10 @@
-const path = require("node:path");
 const { getDefaultConfig } = require("expo/metro-config");
 
-const projectRoot = __dirname;
-const workspaceRoot = path.resolve(projectRoot, "../..");
+const config = getDefaultConfig(__dirname);
 
-const config = getDefaultConfig(projectRoot);
-
-config.watchFolders = [workspaceRoot];
-config.resolver.nodeModulesPaths = [
-  path.resolve(projectRoot, "node_modules"),
-  path.resolve(workspaceRoot, "node_modules"),
-];
+// Expo clears this so Metro skips Watchman's capability probe, but without
+// Watchman Metro's fallback watcher stats every file it crawls and exceeds its
+// own 4-minute watch timeout on slow disks.
+config.resolver.useWatchman = true;
 
 module.exports = config;
