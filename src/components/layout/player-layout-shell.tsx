@@ -11,7 +11,7 @@ import { PersistentVideoPlayerProvider } from "@/components/mix/video-player/per
 import type { MixRecord, TracklistsBySlug } from "@mix/core";
 
 const shouldHidePlayerBar = (pathname: string) =>
-  pathname.startsWith("/videomix");
+  /^\/videomix\/[^/]+\/?$/.test(pathname);
 
 export default function PlayerLayoutShell({
   children,
@@ -81,12 +81,12 @@ export default function PlayerLayoutShell({
                 : ""
             }
           />
-          {hidePlayerBar ? null : (
-            <PlayerBar
-              availableMixes={searchMixes}
-              isPageVisible={!isAboutPage || isAboutFooterVisible}
-            />
-          )}
+          <PlayerBar
+            availableMixes={searchMixes}
+            isPageVisible={
+              !hidePlayerBar && (!isAboutPage || isAboutFooterVisible)
+            }
+          />
         </HomepageScrollProvider>
       </div>
     </PersistentVideoPlayerProvider>

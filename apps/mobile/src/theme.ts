@@ -33,6 +33,21 @@ export const spacing = {
   xxl: 32,
 };
 
+export const withAlpha = (color: string, alpha: number) => {
+  const match = /^rgba?\(([^)]+)\)$/.exec(color.trim());
+
+  if (!match) {
+    return color;
+  }
+
+  const [red, green, blue] = match[1]
+    .split(",")
+    .slice(0, 3)
+    .map((channel) => Number(channel.trim()));
+
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+};
+
 export const layout = {
   playerBarHeight: toNativePixels(layoutTokens.playerBarHeight),
   gutter: spacing.lg,

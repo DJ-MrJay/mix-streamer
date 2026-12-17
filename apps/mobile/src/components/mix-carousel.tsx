@@ -40,7 +40,7 @@ export function MixCarousel({
         showsHorizontalScrollIndicator={false}
       >
         {mixes.map((mix) => (
-          <MixCard key={mix.id} mix={mix} />
+          <MixCard key={mix.id} mix={mix} showMediaBadge squareVideoCover />
         ))}
       </ScrollView>
     </View>

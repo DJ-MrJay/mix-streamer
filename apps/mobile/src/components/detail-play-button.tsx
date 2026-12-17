@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 
 import type { PlayerTrack } from "@mix/core";
 
-import { PlayPauseGlyph } from "@/components/play-pause-glyph";
+import { AudioCardIcon } from "@/components/audio-card-icon";
 import { fontFamily } from "@/fonts";
 import { usePlayer } from "@/lib/player";
 import { brand, radius, spacing } from "@/theme";
@@ -44,10 +44,10 @@ export function DetailPlayButton({ track }: { track: PlayerTrack }) {
       {isCurrentLoading ? (
         <ActivityIndicator color={brand.darkBlue} size="small" />
       ) : (
-        <PlayPauseGlyph
+        <AudioCardIcon
           color={brand.darkBlue}
+          name={isCurrent && isPlaying ? "pause" : "play"}
           size={16}
-          state={isCurrent && isPlaying ? "pause" : "play"}
         />
       )}
       <Text style={styles.label}>{text}</Text>

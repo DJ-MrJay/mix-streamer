@@ -7,4 +7,15 @@ const config = getDefaultConfig(__dirname);
 // own 4-minute watch timeout on slow disks.
 config.resolver.useWatchman = true;
 
+config.transformer.babelTransformerPath = require.resolve(
+  "react-native-svg-transformer/expo",
+);
+
+config.resolver.assetExts = config.resolver.assetExts.filter(
+  (ext) => ext !== "svg",
+);
+config.resolver.sourceExts = Array.from(
+  new Set([...config.resolver.sourceExts, "svg"]),
+);
+
 module.exports = config;

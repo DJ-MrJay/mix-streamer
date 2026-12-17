@@ -189,7 +189,7 @@ In cPanel, check for either:
 
 You need **Node.js 20.9+** because this app uses Next.js 16. If your host only supports PHP or static hosting, this app will not deploy correctly on that cPanel account.
 
-#### 2. Prepare the app
+#### 2. Build the app
 
 `next.config.ts` should include standalone output (already configured):
 
@@ -202,31 +202,35 @@ const nextConfig: NextConfig = {
 };
 ```
 
-Build locally with production `NEXT_PUBLIC_*` values in `.env.local` (they are baked into the client bundle at build time):
+This repository is a pnpm workspace. Build locally with production `NEXT_PUBLIC_*` values in `.env.local` (they are baked into the client bundle at build time):
 
 ```sh
-pnpm install
+corepack enable
+pnpm install --frozen-lockfile
 pnpm build
 ```
 
-Copy static assets into the standalone output.
+Copy static assets into the standalone output. The standalone server does not include these folders automatically.
 
 **macOS / Linux:**
 
 ```sh
-cp -r public .next/standalone/
-mkdir -p .next/standalone/.next
-cp -r .next/static .next/standalone/.next/
+rm -rf .next/standalone/public .next/standalone/.next/static
+mkdir -p .next/standalone/public .next/standalone/.next/static
+cp -a public/. .next/standalone/public/
+cp -a .next/static/. .next/standalone/.next/static/
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-pnpm install
+corepack enable
+pnpm install --frozen-lockfile
 pnpm build
-Copy-Item -Recurse public .next\standalone\public
-New-Item -ItemType Directory -Force .next\standalone\.next
-Copy-Item -Recurse .next\static .next\standalone\.next\static
+Remove-Item -Recurse -Force .next\standalone\public, .next\standalone\.next\static -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force .next\standalone\public, .next\standalone\.next\static | Out-Null
+Copy-Item -Recurse public\* .next\standalone\public
+Copy-Item -Recurse .next\static\* .next\standalone\.next\static
 ```
 
 #### 3. Add a cPanel startup file
@@ -239,15 +243,34 @@ require("./server.js");
 
 cPanel/Passenger commonly looks for `app.js`; this wrapper starts Next.js’s generated server.
 
-#### 4. Upload to cPanel
+#### 4. Package the standalone output
 
-Zip the **contents** of `.next/standalone` and upload them outside `public_html`, for example:
+From the standalone folder, create two upload files. The first contains the app files; the second contains the traced runtime dependencies:
+
+```sh
+cd .next/standalone
+rm -f standalone-node-modules.tar.gz mix-streamer-cpanel.zip
+
+# -h dereferences symlinks used by pnpm's standalone node_modules tree.
+tar -czhf standalone-node-modules.tar.gz node_modules
+
+zip -r mix-streamer-cpanel.zip . \
+  -x 'node_modules/*' \
+     'standalone-node-modules.tar.gz' \
+     'mix-streamer-cpanel.zip'
+```
+
+Upload both archives. Do not upload `.env.local`.
+
+#### 5. Upload to cPanel
+
+Upload `mix-streamer-cpanel.zip` and `standalone-node-modules.tar.gz` outside `public_html`, for example:
 
 ```txt
 /home/yourcpaneluser/mix-streamer
 ```
 
-The extracted folder should contain:
+After extracting the app archive, the application folder should contain:
 
 ```txt
 app.js
@@ -255,10 +278,35 @@ server.js
 package.json
 .next/
 public/
-node_modules/
 ```
 
-#### 5. Add environment variables
+Keep `standalone-node-modules.tar.gz` alongside the application folder until step 6 extracts it.
+
+#### 6. Extract on cPanel
+
+Run this as the cPanel application user after uploading both archives:
+
+```sh
+APP_DIR=/home/yourcpaneluser/mix-streamer
+cd "$APP_DIR"
+
+unzip -t mix-streamer-cpanel.zip >/dev/null
+tar -tzf standalone-node-modules.tar.gz >/dev/null
+
+rm -rf .next public node_modules
+rm -f app.js server.js package.json
+
+unzip -o mix-streamer-cpanel.zip
+tar -xzf standalone-node-modules.tar.gz -C "$APP_DIR"
+rm -f standalone-node-modules.tar.gz
+
+mkdir -p tmp
+touch tmp/restart.txt
+```
+
+The standalone `node_modules` directory should remain inside the application folder. Do not copy it into the Node environment's global `lib/node_modules` directory or replace it with a global symlink.
+
+#### 7. Add environment variables
 
 In cPanel’s Node app settings, add:
 
@@ -287,13 +335,13 @@ For `GOOGLE_PRIVATE_KEY`, use escaped newlines:
 
 **Important:** `NEXT_PUBLIC_*` values are embedded in the browser bundle during `pnpm build`, so use production values when building.
 
-#### 6. Register the app in cPanel
+#### 8. Register the app in cPanel
 
 In **Application Manager** or **Setup Node.js App**:
 
 | Setting               | Value                                           |
 | --------------------- | ----------------------------------------------- |
-| Node version          | `20` or `22`                                    |
+| Node version          | `20.9+`                                         |
 | Application mode      | Production                                      |
 | Application root/path | `mix-streamer` (or your folder name)            |
 | Application URL       | `/` for the full domain, or your subdomain path |
@@ -302,7 +350,9 @@ In **Application Manager** or **Setup Node.js App**:
 
 Deploy, then restart the app.
 
-#### 7. Test
+Passenger supplies the application port. Do not run a second foreground `node server.js` process after registering the app; use cPanel's restart control or `tmp/restart.txt`.
+
+#### 9. Test
 
 Visit:
 

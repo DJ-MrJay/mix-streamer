@@ -17,8 +17,8 @@ import {
 } from "@mix/core";
 
 import { heroImage } from "@/assets";
+import { MixCard } from "@/components/mix-card";
 import { MixCarousel } from "@/components/mix-carousel";
-import { MixRow } from "@/components/mix-row";
 import { ScreenShell } from "@/components/screen-shell";
 import { StateMessage } from "@/components/state-message";
 import { fontFamily } from "@/fonts";
@@ -134,7 +134,9 @@ export function HomeScreen() {
               {searchResults.length === 1 ? "" : "s"} for “{query.trim()}”
             </Text>
             {searchResults.length ? (
-              searchResults.map((mix) => <MixRow key={mix.id} mix={mix} />)
+              searchResults.map((mix) => (
+                <MixCard compact key={mix.id} mix={mix} />
+              ))
             ) : (
               <StateMessage
                 description="Try a different artist, genre, or track name."

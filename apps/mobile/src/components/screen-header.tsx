@@ -1,3 +1,4 @@
+import { ArrowLeftIcon } from "phosphor-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { fontFamily } from "@/fonts";
@@ -22,7 +23,7 @@ export function ScreenHeader({
           onPress={onBack}
           style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
         >
-          <Text style={styles.backGlyph}>‹</Text>
+          <ArrowLeftIcon color={colors.foreground} size={22} />
         </Pressable>
       ) : null}
       <View style={styles.titleGroup}>
@@ -55,12 +56,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
-  },
-  backGlyph: {
-    color: colors.foreground,
-    fontSize: 30,
-    lineHeight: 32,
-    marginTop: -2,
   },
   titleGroup: {
     flex: 1,

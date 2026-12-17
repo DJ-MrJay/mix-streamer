@@ -7,8 +7,8 @@ import {
   View,
 } from "react-native";
 
+import { AudioCardIcon } from "@/components/audio-card-icon";
 import { MixCover } from "@/components/mix-cover";
-import { PlayPauseGlyph } from "@/components/play-pause-glyph";
 import { fontFamily } from "@/fonts";
 import { usePlayer } from "@/lib/player";
 import { brand, colors, layout, radius, spacing } from "@/theme";
@@ -70,7 +70,11 @@ export function PlayerBar({ bottomInset }: { bottomInset: number }) {
         <MixCover
           borderRadius={radius.sm}
           height={44}
-          mix={{ cover_image_url: currentTrack.cover_image_url }}
+          mix={{
+            id: currentTrack.id,
+            cover_image_url: currentTrack.cover_image_url,
+            media_type: currentTrack.media_type,
+          }}
           width={44}
         />
         <View style={styles.info}>
@@ -95,10 +99,10 @@ export function PlayerBar({ bottomInset }: { bottomInset: number }) {
           {isLoading ? (
             <ActivityIndicator color={brand.darkBlue} size="small" />
           ) : (
-            <PlayPauseGlyph
+            <AudioCardIcon
               color={brand.darkBlue}
+              name={isPlaying ? "pause" : "play"}
               size={16}
-              state={isPlaying ? "pause" : "play"}
             />
           )}
         </Pressable>
