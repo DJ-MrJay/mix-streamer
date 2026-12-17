@@ -12,7 +12,6 @@ export type VideoPlayerState = {
 
 export type VideoPlayerProps = {
   src: string;
-  mediaId?: string;
   poster?: string | null;
   title: string;
   loop?: boolean;
@@ -27,5 +26,4 @@ export type VideoPlayerProps = {
   onRetry?: () => void;
   onResumeTimeChange?: (time: number, duration: number) => void;
   onClearResumeTime?: () => void;
-  isSurfaceVisible?: boolean;
 };

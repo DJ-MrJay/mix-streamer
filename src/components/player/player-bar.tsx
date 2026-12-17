@@ -7,13 +7,10 @@ import AppImage from "@/components/ui/app-image";
 import { useHomepageScroll } from "@/components/navigation/homepage-scroll-provider";
 import { usePlayer } from "@/hooks/use-player";
 import { useCast } from "@/hooks/use-cast";
+import { getDisplayTrackInfo } from "@/lib/mix-display";
+import { getMixHref } from "@/lib/mix-routes";
+import type { MixRecord } from "@/types/mix";
 import {
-  getDisplayTrackInfo,
-  getMixHref,
-  type MixRecord,
-} from "@mix/core";
-import {
-  AirplayIcon,
   ScreencastIcon,
   SpeedometerIcon,
   MusicNotesSimpleIcon,
@@ -130,28 +127,13 @@ export default function PlayerBar({
     duration,
     isLoading,
     error,
-    media,
+    audio,
   } = usePlayer();
-  const audio = media?.native ?? null;
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioCastHostRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     audioRef.current = audio;
   }, [audio]);
-  useEffect(() => {
-    const host = audioCastHostRef.current;
-    if (!host || !audio) return;
-
-    // Safari only offers the AirPlay route picker for media that is part of
-    // the document, so host the shared audio element invisibly.
-    host.appendChild(audio);
-    return () => {
-      if (audio.parentElement === host) {
-        host.removeChild(audio);
-      }
-    };
-  }, [audio]);
-  const { castKind, isCasting, isCastAvailable, toggleCast } = useCast({
+  const { isCasting, isCastAvailable, toggleCast } = useCast({
     title: currentTrack?.title ?? "DJ Mr. Jay Mix",
     poster: currentTrack?.cover_image_url,
     mediaKey: currentTrack?.id,
@@ -166,7 +148,7 @@ export default function PlayerBar({
   const progressRef = useRef<HTMLDivElement>(null);
   const speedMenuRef = useRef<HTMLDivElement>(null);
   const seekDragControllerRef = useRef<AbortController | null>(null);
-  const hasPlayableTrack = Boolean(currentTrack && media);
+  const hasPlayableTrack = Boolean(currentTrack && audio);
 
   // Abort any in-flight seek drag listeners on unmount.
   useEffect(() => {
@@ -184,7 +166,8 @@ export default function PlayerBar({
     const handleEnded = () => {
       const eligibleMixes = availableMixes.filter((mix) => {
         return (
-          mix.id !== currentTrack.id && (mix.media_type ?? "audio") === "audio"
+          mix.id !== currentTrack.id &&
+          (mix.media_type ?? "audio") === "audio"
         );
       });
 
@@ -434,18 +417,6 @@ export default function PlayerBar({
 
   return (
     <>
-      <div
-        ref={audioCastHostRef}
-        aria-hidden="true"
-        style={{
-          position: "fixed",
-          width: 1,
-          height: 1,
-          overflow: "hidden",
-          opacity: 0,
-          pointerEvents: "none",
-        }}
-      />
       {/* Main player bar */}
       <div
         data-player-bar
@@ -798,24 +769,12 @@ export default function PlayerBar({
                   onClick={() => void toggleCast()}
                   className={`relative flex size-5 items-center justify-center rounded-sm bg-transparent p-0 text-muted-foreground transition hover:bg-transparent hover:text-foreground before:absolute before:-inset-2.5 before:content-[''] sm:size-6 sm:before:hidden ${
                     isCasting
-                      ? "text-my-light-blue hover:text-my-light-blue/80"
+                      ? "text-destructive hover:text-destructive/80"
                       : ""
                   }`}
-                  aria-label={
-                    isCasting
-                      ? castKind === "airplay"
-                        ? "Change AirPlay device"
-                        : "Stop casting audio"
-                      : castKind === "airplay"
-                        ? "AirPlay audio"
-                        : "Cast audio"
-                  }
+                  aria-label={isCasting ? "Stop casting audio" : "Cast audio"}
                 >
-                  {castKind === "airplay" ? (
-                    <AirplayIcon size={24} />
-                  ) : (
-                    <ScreencastIcon size={24} />
-                  )}
+                  <ScreencastIcon size={24} />
                 </button>
               ) : null}
             </div>
