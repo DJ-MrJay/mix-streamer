@@ -5,6 +5,7 @@ export type {
   MixRecord,
   MixTrackRecord,
   TracklistEntry,
+  TracklistEntriesBySlug,
   TracklistsBySlug,
 } from "./types/mix";
 
@@ -59,6 +60,8 @@ export {
 
 export {
   getTracklistShareKey,
+  getTracklistDisplayInfo,
+  getTracklistEntryAtTime,
   hasTrackTimings,
   inheritTrackTimings,
   type PositionedTiming,

@@ -8,7 +8,11 @@ import HomepageScrollProvider from "@/components/navigation/homepage-scroll-prov
 import TopBarProvider from "@/components/navigation/top-bar-provider";
 import PlayerBar from "@/components/player/player-bar";
 import { PersistentVideoPlayerProvider } from "@/components/mix/video-player/persistent-video-player";
-import type { MixRecord, TracklistsBySlug } from "@mix/core";
+import type {
+  MixRecord,
+  TracklistEntriesBySlug,
+  TracklistsBySlug,
+} from "@mix/core";
 
 const shouldHidePlayerBar = (pathname: string) =>
   /^\/videomix\/[^/]+\/?$/.test(pathname);
@@ -17,10 +21,12 @@ export default function PlayerLayoutShell({
   children,
   searchMixes,
   tracklistsBySlug,
+  tracklistEntriesBySlug,
 }: {
   children: React.ReactNode;
   searchMixes: MixRecord[];
   tracklistsBySlug: TracklistsBySlug;
+  tracklistEntriesBySlug: TracklistEntriesBySlug;
 }) {
   const pathname = usePathname();
   const hidePlayerBar = shouldHidePlayerBar(pathname);
@@ -83,6 +89,7 @@ export default function PlayerLayoutShell({
           />
           <PlayerBar
             availableMixes={searchMixes}
+            tracklistEntriesBySlug={tracklistEntriesBySlug}
             isPageVisible={
               !hidePlayerBar && (!isAboutPage || isAboutFooterVisible)
             }

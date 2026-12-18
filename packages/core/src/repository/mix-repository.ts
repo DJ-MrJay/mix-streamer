@@ -330,6 +330,8 @@ export const createMixRepository = (
       tracklistsBySlug[slug].push({
         position: track.position,
         label: formatTrackString(track.artist, track.title),
+        title: track.title,
+        artist: track.artist,
         startTimeSeconds: track.start_time_seconds,
       });
     }

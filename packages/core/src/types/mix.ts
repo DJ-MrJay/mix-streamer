@@ -4,9 +4,13 @@ export type MixMediaType = "audio" | "video";
 
 export type TracklistsBySlug = Record<string, string[]>;
 
+export type TracklistEntriesBySlug = Record<string, TracklistEntry[]>;
+
 export interface TracklistEntry {
   position: number;
   label: string;
+  title?: string | null;
+  artist?: string | null;
   startTimeSeconds: number | null;
 }
 

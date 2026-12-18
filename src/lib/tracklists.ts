@@ -7,6 +7,7 @@ import {
   getTracklistsFromEntries,
   type MixTracklistIdentity,
   type TracklistEntry,
+  type TracklistEntriesBySlug,
   type TracklistsBySlug,
 } from "@mix/core";
 
@@ -14,7 +15,7 @@ import { getMixes } from "@/lib/mixes";
 import { getMixRepository } from "@/lib/mix-repository";
 
 export const getTracklistEntriesForMixes = cache(
-  (mixes: MixTracklistIdentity[]) =>
+  (mixes: MixTracklistIdentity[]): Promise<TracklistEntriesBySlug> =>
     getMixRepository().getTracklistEntriesForMixes(mixes),
 );
 

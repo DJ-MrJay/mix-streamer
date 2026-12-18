@@ -2,15 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import AppImage from "@/components/ui/app-image";
 import { useHomepageScroll } from "@/components/navigation/homepage-scroll-provider";
 import { usePlayer } from "@/hooks/use-player";
 import { useCast } from "@/hooks/use-cast";
 import {
   getDisplayTrackInfo,
+  getTracklistDisplayInfo,
+  getTracklistEntryAtTime,
   getMixHref,
   type MixRecord,
+  type TracklistEntriesBySlug,
 } from "@mix/core";
 import {
   ScreencastIcon,
@@ -26,6 +36,9 @@ import {
 import LoadingSpinner from "@/components/ui/loading-spinner";
 
 const PLAYBACK_RATES = [0.9, 0.95, 1, 1.05, 1.1];
+const TRACK_INFO_INTERVAL_MS = 20_000;
+const TRACK_INFO_VISIBLE_MS = 5_000;
+const EMPTY_TRACKLIST_ENTRIES = [] as const;
 // Below (or at) this level, show the "low" speaker icon.
 const LOW_VOLUME_THRESHOLD = 0.5;
 
@@ -104,9 +117,11 @@ const shouldIgnorePlayerShortcut = (target: EventTarget | null) => {
 
 export default function PlayerBar({
   availableMixes = [],
+  tracklistEntriesBySlug = {},
   isPageVisible = true,
 }: {
   availableMixes?: MixRecord[];
+  tracklistEntriesBySlug?: TracklistEntriesBySlug;
   isPageVisible?: boolean;
 }) {
   const pathname = usePathname();
@@ -133,6 +148,9 @@ export default function PlayerBar({
   } = usePlayer();
   const [isHydrated, setIsHydrated] = useState(false);
   useEffect(() => {
+    // The store reads localStorage, so hydration must reveal its state after
+    // the server-compatible first render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsHydrated(true);
   }, []);
 
@@ -146,6 +164,58 @@ export default function PlayerBar({
   const isLoading = isHydrated && persistedIsLoading;
   const error = isHydrated ? persistedError : null;
   const audio = isHydrated ? (media?.native ?? null) : null;
+  const currentTrackSlug = currentTrack?.slug ?? "";
+  const currentTrackEntries =
+    tracklistEntriesBySlug[currentTrackSlug] ?? EMPTY_TRACKLIST_ENTRIES;
+  const activeTracklistEntry = useMemo(() => {
+    if (!isPlaying || !currentTrackSlug) {
+      return null;
+    }
+
+    return getTracklistEntryAtTime(currentTrackEntries, currentTime);
+  }, [currentTime, currentTrackEntries, currentTrackSlug, isPlaying]);
+  const activeTrackInfo = useMemo(
+    () =>
+      activeTracklistEntry
+        ? getTracklistDisplayInfo(activeTracklistEntry)
+        : null,
+    [activeTracklistEntry],
+  );
+  const [isShowingTrackInfo, setIsShowingTrackInfo] = useState(false);
+
+  useEffect(() => {
+    if (!isPlaying || !activeTrackInfo) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsShowingTrackInfo(false);
+      return;
+    }
+
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+    const interval = setInterval(() => {
+      setIsShowingTrackInfo(true);
+
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+      }
+
+      hideTimer = setTimeout(() => {
+        setIsShowingTrackInfo(false);
+      }, TRACK_INFO_VISIBLE_MS);
+    }, TRACK_INFO_INTERVAL_MS);
+
+    return () => {
+      clearInterval(interval);
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+      }
+    };
+  }, [
+    activeTrackInfo,
+    activeTracklistEntry?.position,
+    currentTrack?.id,
+    isPlaying,
+  ]);
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     audioRef.current = audio;
@@ -418,15 +488,32 @@ export default function PlayerBar({
       })
     : null;
 
-  const title = currentTrack?.title ?? "Welcome to DJ Mr. Jay Mixes";
-  const artist = currentTrack?.artist ?? "Select a mix to start listening";
+  const mixTitle = currentTrack?.title ?? "Welcome to DJ Mr. Jay Mixes";
+  const mixArtist = currentTrack?.artist ?? "Select a mix to start listening";
+  const shouldShowTrackInfo = Boolean(
+    isShowingTrackInfo && activeTrackInfo && isPlaying,
+  );
+  const displayTitle =
+    shouldShowTrackInfo && activeTrackInfo ? activeTrackInfo.title : mixTitle;
+  const displayArtist =
+    shouldShowTrackInfo && activeTrackInfo
+      ? (activeTrackInfo.artist ?? "Unknown artist")
+      : mixArtist;
+  const displayKey = shouldShowTrackInfo
+    ? `track-${activeTracklistEntry?.position ?? "current"}`
+    : "mix";
+  const canLinkArtist = Boolean(
+    currentTrack &&
+      currentMixHref &&
+      (shouldShowTrackInfo ? activeTrackInfo?.artist : currentTrack.artist),
+  );
 
   const shareCurrentMix = async () => {
     if (!currentMixHref) return;
 
     const url = new URL(currentMixHref, window.location.origin).toString();
     if (navigator.share) {
-      await navigator.share({ title, url });
+      await navigator.share({ title: mixTitle, url });
     } else {
       await navigator.clipboard.writeText(url);
     }
@@ -552,36 +639,49 @@ export default function PlayerBar({
                 </div>
               )}
 
-              <div className="min-w-0 flex-1">
-                {currentTrack && currentMixHref ? (
-                  <Link href={currentMixHref} className="block min-w-0">
-                    <h4 className="truncate text-sm font-medium text-foreground transition hover:text-foreground/85">
-                      {title}
-                    </h4>
-                  </Link>
-                ) : (
-                  <h4
-                    className={`truncate text-sm font-medium ${
-                      currentTrack ? "text-foreground" : "text-foreground/60"
-                    }`}
+              <div className="relative min-h-10 min-w-0 flex-1 overflow-hidden">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={displayKey}
+                    className="min-w-0"
+                    initial={{ opacity: 0, y: 7 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -7 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
                   >
-                    {title}
-                  </h4>
-                )}
-                <div className="flex items-center gap-2">
-                  {currentTrack && currentMixHref && currentTrack.artist ? (
-                    <Link
-                      href={currentMixHref}
-                      className="min-w-0 truncate text-xs text-muted-foreground transition hover:text-foreground"
-                    >
-                      {artist}
-                    </Link>
-                  ) : (
-                    <p className="truncate text-xs text-muted-foreground">
-                      {artist}
-                    </p>
-                  )}
-                </div>
+                    {currentTrack && currentMixHref ? (
+                      <Link href={currentMixHref} className="block min-w-0">
+                        <h4 className="truncate text-sm font-medium text-foreground transition hover:text-foreground/85">
+                          {displayTitle}
+                        </h4>
+                      </Link>
+                    ) : (
+                      <h4
+                        className={`truncate text-sm font-medium ${
+                          currentTrack
+                            ? "text-foreground"
+                            : "text-foreground/60"
+                        }`}
+                      >
+                        {displayTitle}
+                      </h4>
+                    )}
+                    <div className="flex items-center gap-2">
+                      {canLinkArtist && currentMixHref ? (
+                        <Link
+                          href={currentMixHref}
+                          className="min-w-0 truncate text-xs text-muted-foreground transition hover:text-foreground"
+                        >
+                          {displayArtist}
+                        </Link>
+                      ) : (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {displayArtist}
+                        </p>
+                      )}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </div>
 
