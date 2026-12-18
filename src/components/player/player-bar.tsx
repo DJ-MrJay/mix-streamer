@@ -7,9 +7,11 @@ import AppImage from "@/components/ui/app-image";
 import { useHomepageScroll } from "@/components/navigation/homepage-scroll-provider";
 import { usePlayer } from "@/hooks/use-player";
 import { useCast } from "@/hooks/use-cast";
-import { getDisplayTrackInfo } from "@/lib/mix-display";
-import { getMixHref } from "@/lib/mix-routes";
-import type { MixRecord } from "@/types/mix";
+import {
+  getDisplayTrackInfo,
+  getMixHref,
+  type MixRecord,
+} from "@mix/core";
 import {
   ScreencastIcon,
   SpeedometerIcon,
@@ -116,19 +118,34 @@ export default function PlayerBar({
     (!isHomepage ||
       (shouldSlideIn && (isHomepageScrolled || shouldRevealAtTop)));
   const {
-    currentTrack,
-    isPlaying,
+    currentTrack: persistedTrack,
+    isPlaying: persistedIsPlaying,
     toggle,
     setTrack,
     seek,
     setAudioVolume,
     setAudioPlaybackRate,
-    currentTime,
-    duration,
-    isLoading,
-    error,
-    audio,
+    currentTime: persistedCurrentTime,
+    duration: persistedDuration,
+    isLoading: persistedIsLoading,
+    error: persistedError,
+    media,
   } = usePlayer();
+  const [isHydrated, setIsHydrated] = useState(false);
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
+
+  // The player store restores its session from localStorage in the browser.
+  // Keep the first client render aligned with the server, then reveal the
+  // restored session after hydration to avoid replacing server markup.
+  const currentTrack = isHydrated ? persistedTrack : null;
+  const isPlaying = isHydrated && persistedIsPlaying;
+  const currentTime = isHydrated ? persistedCurrentTime : 0;
+  const duration = isHydrated ? persistedDuration : 0;
+  const isLoading = isHydrated && persistedIsLoading;
+  const error = isHydrated ? persistedError : null;
+  const audio = isHydrated ? (media?.native ?? null) : null;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     audioRef.current = audio;

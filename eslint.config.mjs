@@ -25,10 +25,6 @@ const eslintConfig = defineConfig([
                 "react",
                 "react-dom",
                 "react-dom/*",
-                "react-native",
-                "react-native/*",
-                "expo",
-                "expo-*",
                 "server-only",
                 "node:*",
                 "fs",
@@ -50,7 +46,6 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
-    "apps/mobile/**",
     "next-env.d.ts",
   ]),
 ]);

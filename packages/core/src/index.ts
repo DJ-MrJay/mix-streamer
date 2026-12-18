@@ -109,10 +109,3 @@ export {
 } from "./design/tokens";
 
 export { createThemeCss } from "./design/theme-css";
-
-export {
-  createNativeColorPalette,
-  toNativeColor,
-  toNativePixels,
-  type NativeColorPalette,
-} from "./design/native";

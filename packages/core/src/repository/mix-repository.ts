@@ -212,55 +212,73 @@ export const createMixRepository = (
   };
 
   const getMixes = async (): Promise<MixRecord[]> => {
-    const { data, error } = await client
-      .from("mixes")
-      .select("*")
-      .eq("published", true);
+    try {
+      const { data, error } = await client
+        .from("mixes")
+        .select("*")
+        .eq("published", true);
 
-    if (error) {
+      if (error) {
+        console.error("Error fetching mixes:", error);
+        return [];
+      }
+
+      return sortMixesByRecency(data ?? []);
+    } catch (error) {
       console.error("Error fetching mixes:", error);
       return [];
     }
-
-    return sortMixesByRecency(data ?? []);
   };
 
   const getMixesBySlug = async (slug: string): Promise<MixRecord[]> => {
-    const { data, error } = await client
-      .from("mixes")
-      .select("*")
-      .eq("slug", slug)
-      .eq("published", true);
+    try {
+      const { data, error } = await client
+        .from("mixes")
+        .select("*")
+        .eq("slug", slug)
+        .eq("published", true);
 
-    if (error) {
+      if (error) {
+        console.error(`Error fetching mixes for slug "${slug}":`, error);
+        return [];
+      }
+
+      return sortMixesByRecency(data ?? []);
+    } catch (error) {
       console.error(`Error fetching mixes for slug "${slug}":`, error);
       return [];
     }
-
-    return sortMixesByRecency(data ?? []);
   };
 
   const getMixBySlugAndMediaType = async (
     slug: string,
     mediaType: MixMediaType,
   ): Promise<MixRecord | null> => {
-    const { data, error } = await client
-      .from("mixes")
-      .select("*")
-      .eq("slug", slug)
-      .eq("media_type", mediaType)
-      .eq("published", true)
-      .maybeSingle();
+    try {
+      const { data, error } = await client
+        .from("mixes")
+        .select("*")
+        .eq("slug", slug)
+        .eq("media_type", mediaType)
+        .eq("published", true)
+        .maybeSingle();
 
-    if (error) {
+      if (error) {
+        console.error(
+          `Error fetching ${mediaType} mix for slug "${slug}":`,
+          error,
+        );
+        return null;
+      }
+
+      return data ?? null;
+    } catch (error) {
       console.error(
         `Error fetching ${mediaType} mix for slug "${slug}":`,
         error,
       );
       return null;
     }
-
-    return data ?? null;
   };
 
   const getTracklistEntriesForMixes = async (
@@ -278,10 +296,18 @@ export const createMixRepository = (
         )
         .map((mix) => [mix.id, mix.slug]),
     );
-    const { data, error } = await fetchTracklistRows(
-      client.from("mix_tracks"),
-      mixIds,
-    );
+    let data: MixTrackRow[] | null;
+    let error: unknown;
+
+    try {
+      ({ data, error } = await fetchTracklistRows(
+        client.from("mix_tracks"),
+        mixIds,
+      ));
+    } catch (fetchError) {
+      console.error("Error fetching mix tracklists:", fetchError);
+      return shareTracklistsByTitle(mixes, getFallbackTracklistsBySlug(mixes));
+    }
 
     if (error) {
       if (!isMissingMixTracksTableError(error)) {

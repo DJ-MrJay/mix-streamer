@@ -1,7 +1,7 @@
 import localFont from "next/font/local";
 
 // next/font requires literal options; keep these values aligned with
-// fontTokens in @mix/core, which the mobile app loads the same files from.
+// fontTokens in @mix/core.
 export const helveticaNowDisplay = localFont({
   src: [
     {
